@@ -1,0 +1,23 @@
+## .NET / Visual Studio / Rider
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+artifacts/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+*.log
+TestResults/
+*.nupkg
+*.snupkg
+
+## Windows
+Thumbs.db
+desktop.ini
+
+## Local
+*.local.json
