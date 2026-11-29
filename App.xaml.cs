@@ -1,10 +1,12 @@
 using System.Windows;
+using System.Windows.Threading;
 
 namespace Cais;
 
 public partial class App : Application
 {
     private static Mutex? _mutexInstanciaUnica;
+    private DockWindow? _dock;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -17,6 +19,13 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+
+        DispatcherUnhandledException += AoErroNaoTratado;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Log.Erro("Exceção não tratada (AppDomain)", args.ExceptionObject as Exception);
+
+        _dock = new DockWindow();
+        _dock.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -31,5 +40,11 @@ public partial class App : Application
         }
         _mutexInstanciaUnica?.Dispose();
         base.OnExit(e);
+    }
+
+    private static void AoErroNaoTratado(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Erro("Exceção não tratada (Dispatcher)", e.Exception);
+        e.Handled = true; // a dock não deve cair por causa de um erro isolado
     }
 }
