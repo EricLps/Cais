@@ -137,9 +137,14 @@ public partial class DockWindow : Window
                 }
             }
 
-            // Garante que continua acima da barra de tarefas.
-            NativeMethods.SetWindowPos(_hwnd, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
-                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+            // Só reafirma o Topmost se ele foi perdido (a barra de tarefas às vezes toma a frente).
+            // Chamar SetWindowPos a cada ciclo forçaria repintura da janela em camadas.
+            var exEstilo = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
+            if ((exEstilo & NativeMethods.WS_EX_TOPMOST) == 0)
+            {
+                NativeMethods.SetWindowPos(_hwnd, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+                    NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+            }
         }
         catch (Exception ex)
         {
