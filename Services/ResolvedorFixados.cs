@@ -15,7 +15,23 @@ internal static class ResolvedorFixados
     private const uint SLR_NOSEARCH = 0x10;
     private const uint SLR_NOTRACK = 0x20;
 
+    private static readonly Dictionary<string, ItemResolvido> Cache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Esquece o que foi resolvido (usar quando a lista de fixados muda).</summary>
+    public static void LimparCache() => Cache.Clear();
+
     public static ItemResolvido? Resolver(string caminho)
+    {
+        if (Cache.TryGetValue(caminho, out var emCache))
+            return emCache;
+
+        var resolvido = ResolverSemCache(caminho);
+        if (resolvido != null)
+            Cache[caminho] = resolvido;
+        return resolvido;
+    }
+
+    private static ItemResolvido? ResolverSemCache(string caminho)
     {
         try
         {
