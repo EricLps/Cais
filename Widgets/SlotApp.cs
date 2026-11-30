@@ -118,6 +118,13 @@ internal sealed class SlotApp : Grid
         AtualizarEstado();
     }
 
+    /// <summary>Troca a entrada (janelas abertas mudam a cada ciclo) sem refazer o visual.</summary>
+    public void AtribuirEntrada(EntradaDock entrada)
+    {
+        Entrada = entrada;
+        AtualizarEstado();
+    }
+
     /// <summary>Atualiza o destaque e o indicador conforme o estado atual da entrada.</summary>
     public void AtualizarEstado()
     {

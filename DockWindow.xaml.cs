@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Cais.Models;
 using Cais.Native;
 using Cais.Services;
@@ -13,8 +15,21 @@ namespace Cais;
 public partial class DockWindow : Window
 {
     private readonly ConfigService _configService = ConfigService.Carregar();
+    private readonly EntradasService _entradasService = new();
     private readonly Dictionary<string, SlotApp> _slots = new();
-    private List<EntradaDock> _entradas = new();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly Border _separador = new()
+    {
+        Width = 1,
+        VerticalAlignment = VerticalAlignment.Top,
+        Background = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255))
+    };
+
+    private List<EntradaDock> _fixados = new();
+    private List<EntradaDock> _abertos = new();
+    private string _assinaturaEstrutura = "";
+    private IntPtr _hwnd;
+    private bool _emTelaCheia;
 
     private CaisConfig Config => _configService.Config;
 
@@ -28,18 +43,19 @@ public partial class DockWindow : Window
         DpiChanged += (_, _) => Reposicionar();
         Closed += AoFechar;
         SystemParameters.StaticPropertyChanged += AoMudarParametroDoSistema;
+        _timer.Tick += (_, _) => Atualizar();
     }
 
     // ---------- janela: não pode roubar foco nem aparecer no Alt+Tab ----------
 
     private void AoInicializarFonte(object? sender, EventArgs e)
     {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        var estilo = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
+        _hwnd = new WindowInteropHelper(this).Handle;
+        var estilo = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         estilo |= NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW;
-        NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(estilo));
+        NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(estilo));
 
-        HwndSource.FromHwnd(hwnd)?.AddHook(ProcessarMensagem);
+        HwndSource.FromHwnd(_hwnd)?.AddHook(ProcessarMensagem);
     }
 
     private static IntPtr ProcessarMensagem(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool tratado)
@@ -54,12 +70,14 @@ public partial class DockWindow : Window
 
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
-        Reconstruir();
+        Atualizar();
         Reposicionar();
+        _timer.Start();
     }
 
     private void AoFechar(object? sender, EventArgs e)
     {
+        _timer.Stop();
         SystemParameters.StaticPropertyChanged -= AoMudarParametroDoSistema;
     }
 
@@ -85,7 +103,7 @@ public partial class DockWindow : Window
         Top = area.Bottom / dpi.DpiScaleY - ActualHeight;
     }
 
-    // ---------- construção da UI ----------
+    // ---------- ciclo de atualização (a cada ~500 ms) ----------
 
     private static Color CorDeDestaque()
     {
@@ -93,22 +111,63 @@ public partial class DockWindow : Window
         return Color.FromRgb(c.R, c.G, c.B);
     }
 
-    /// <summary>Monta as entradas e sincroniza os slots na tela.</summary>
-    private void Reconstruir()
+    private void Atualizar()
     {
-        _entradas = EntradasService.ConstruirFixados(Config);
-        SincronizarSlots();
+        try
+        {
+            AtualizarTelaCheia();
+            if (_emTelaCheia)
+                return; // escondida: não gasta tempo reconstruindo
+
+            (_fixados, _abertos) = _entradasService.Construir(Config);
+
+            var assinatura = string.Join('|', _fixados.Concat(_abertos).Select(e => e.Chave)) + "#" + Config.TamanhoIcone;
+            if (assinatura != _assinaturaEstrutura)
+            {
+                _assinaturaEstrutura = assinatura;
+                SincronizarSlots();
+            }
+            else
+            {
+                // Mesma estrutura: só atualiza referências e indicadores.
+                foreach (var entrada in _fixados.Concat(_abertos))
+                {
+                    if (_slots.TryGetValue(entrada.Chave, out var slot))
+                        slot.AtribuirEntrada(entrada);
+                }
+            }
+
+            // Garante que continua acima da barra de tarefas.
+            NativeMethods.SetWindowPos(_hwnd, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha no ciclo de atualização", ex);
+        }
     }
 
+    private void AtualizarTelaCheia()
+    {
+        bool cheia = TelaCheiaService.EmTelaCheia(NativeMethods.GetForegroundWindow(), _hwnd);
+        if (cheia == _emTelaCheia) return;
+
+        _emTelaCheia = cheia;
+        Visibility = cheia ? Visibility.Hidden : Visibility.Visible;
+    }
+
+    // ---------- construção da UI ----------
+
+    /// <summary>Refaz os filhos do painel quando a lista de apps (ou o tamanho) muda.</summary>
     private void SincronizarSlots()
     {
         var destaque = CorDeDestaque();
         int tamanho = Config.TamanhoIcone;
-
-        PainelApps.Children.Clear();
         var chavesVivas = new HashSet<string>();
 
-        foreach (var entrada in _entradas)
+        PainelApps.Children.Clear();
+
+        void Adicionar(EntradaDock entrada)
         {
             chavesVivas.Add(entrada.Chave);
             if (!_slots.TryGetValue(entrada.Chave, out var slot))
@@ -124,6 +183,21 @@ public partial class DockWindow : Window
             slot.Atualizar(entrada, tamanho, icone, destaque);
             PainelApps.Children.Add(slot);
         }
+
+        foreach (var entrada in _fixados)
+            Adicionar(entrada);
+
+        // Separador fino entre fixados e abertos não fixados.
+        if (_fixados.Count > 0 && _abertos.Count > 0)
+        {
+            double altura = tamanho * 0.8;
+            _separador.Height = altura;
+            _separador.Margin = new Thickness(6, 6 + (tamanho + 12 - altura) / 2, 6, 0);
+            PainelApps.Children.Add(_separador);
+        }
+
+        foreach (var entrada in _abertos)
+            Adicionar(entrada);
 
         foreach (var chave in _slots.Keys.Where(k => !chavesVivas.Contains(k)).ToList())
             _slots.Remove(chave);
@@ -148,11 +222,20 @@ public partial class DockWindow : Window
         }
     }
 
-    /// <summary>Clique em um item: abre o app (fases seguintes adicionam alternar/minimizar).</summary>
+    /// <summary>
+    /// Clique em um item: abre se não estiver aberto (ou se pediu nova instância);
+    /// senão traz pra frente, minimiza ou alterna entre as janelas.
+    /// </summary>
     private void Acionar(SlotApp slot, bool novaInstancia)
     {
-        _ = novaInstancia;
-        Abrir(slot);
+        var entrada = slot.Entrada;
+        if (novaInstancia || !entrada.Aberto)
+        {
+            Abrir(slot);
+            return;
+        }
+
+        AtivadorJanelas.AlternarOuMinimizar(entrada.Janelas);
     }
 
     private void Abrir(SlotApp slot)
