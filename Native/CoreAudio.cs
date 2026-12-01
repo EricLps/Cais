@@ -108,18 +108,18 @@ internal interface IAudioSessionControl
 }
 
 [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-internal interface IAudioSessionControl2 : IAudioSessionControl
+internal interface IAudioSessionControl2
 {
-    // ---- herdados de IAudioSessionControl (a ordem da vtable precisa se repetir) ----
-    [PreserveSig] new int GetState(out int state);
-    [PreserveSig] new int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
-    [PreserveSig] new int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid eventContext);
-    [PreserveSig] new int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
-    [PreserveSig] new int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid eventContext);
-    [PreserveSig] new int GetGroupingParam(out Guid groupingId);
-    [PreserveSig] new int SetGroupingParam(ref Guid groupingId, ref Guid eventContext);
-    [PreserveSig] new int RegisterAudioSessionNotification(IntPtr events);
-    [PreserveSig] new int UnregisterAudioSessionNotification(IntPtr events);
+    // ---- herdados de IAudioSessionControl (declarados de novo: a interface não herda, para a vtable ficar exata) ----
+    [PreserveSig] int GetState(out int state);
+    [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+    [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid eventContext);
+    [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+    [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid eventContext);
+    [PreserveSig] int GetGroupingParam(out Guid groupingId);
+    [PreserveSig] int SetGroupingParam(ref Guid groupingId, ref Guid eventContext);
+    [PreserveSig] int RegisterAudioSessionNotification(IntPtr events);
+    [PreserveSig] int UnregisterAudioSessionNotification(IntPtr events);
 
     // ---- próprios de IAudioSessionControl2 ----
     [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
