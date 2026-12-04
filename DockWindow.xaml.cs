@@ -31,6 +31,12 @@ public partial class DockWindow : Window
     private IntPtr _hwnd;
     private bool _emTelaCheia;
 
+    private ClimaService? _clima;
+    private VolumeService? _volume;
+    private WidgetClima? _widgetClima;
+    private WidgetRelogio? _widgetRelogio;
+    private WidgetVolume? _widgetVolume;
+
     private CaisConfig Config => _configService.Config;
 
     public DockWindow()
@@ -70,6 +76,7 @@ public partial class DockWindow : Window
 
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
+        CriarWidgets();
         Atualizar();
         Reposicionar();
         _timer.Start();
@@ -79,6 +86,89 @@ public partial class DockWindow : Window
     {
         _timer.Stop();
         SystemParameters.StaticPropertyChanged -= AoMudarParametroDoSistema;
+        _clima?.Dispose();
+        _volume?.Dispose();
+    }
+
+    // ---------- widgets ----------
+
+    private void CriarWidgets()
+    {
+        _clima = new ClimaService(Config.Cidade);
+        _volume = new VolumeService(Dispatcher);
+
+        _widgetClima = new WidgetClima(_clima);
+        _widgetRelogio = new WidgetRelogio();
+        _widgetVolume = new WidgetVolume(_volume);
+        _widgetVolume.AbrirMixerSolicitado += async () => await AbrirEarTrumpetAsync();
+        _widgetVolume.ConfigurarAtalhoSolicitado += ConfigurarAtalhoEarTrumpet;
+
+        PainelWidgets.Margin = new Thickness(6, 0, 0, 0);
+        PainelWidgets.Children.Add(_widgetClima);
+        PainelWidgets.Children.Add(_widgetRelogio);
+        PainelWidgets.Children.Add(_widgetVolume);
+
+        _clima.Iniciar();
+    }
+
+    private void AplicarTamanhoAosWidgets()
+    {
+        int tamanho = Config.TamanhoIcone;
+        _widgetClima?.AplicarTamanho(tamanho);
+        _widgetRelogio?.AplicarTamanho(tamanho);
+        _widgetVolume?.AplicarTamanho(tamanho);
+    }
+
+    private async Task AbrirEarTrumpetAsync()
+    {
+        try
+        {
+            var resultado = await EarTrumpetService.AbrirAsync(Config);
+            switch (resultado)
+            {
+                case ResultadoEarTrumpet.RodandoSemAtalho:
+                    MessageBox.Show(
+                        "O EarTrumpet está rodando, mas ele não tem comando nem protocolo para abrir o flyout por fora.\n\n" +
+                        "Para a Cais abrir o flyout: defina um atalho em EarTrumpet > Configurações > \"Atalho do flyout\" " +
+                        "e informe o mesmo atalho em clique direito no volume > \"Configurar atalho do EarTrumpet…\".",
+                        "Cais — EarTrumpet", MessageBoxButton.OK, MessageBoxImage.Information);
+                    break;
+
+                case ResultadoEarTrumpet.NaoInstalado:
+                    var resposta = MessageBox.Show(
+                        "O EarTrumpet não foi encontrado neste computador.\n\n" +
+                        $"Instalar agora com o winget?\n(winget install -e --id {EarTrumpetService.IdWinget})\n\n" +
+                        "Enquanto isso, o mixer de volume do Windows será aberto.",
+                        "Cais — EarTrumpet", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    if (resposta == MessageBoxResult.Yes)
+                        EarTrumpetService.InstalarComWinget();
+                    EarTrumpetService.AbrirMixerDoWindows();
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao abrir o EarTrumpet", ex);
+        }
+    }
+
+    private void ConfigurarAtalhoEarTrumpet()
+    {
+        var atual = Config.AtalhoEarTrumpet;
+        var novo = DialogoTexto.Pedir("Atalho do EarTrumpet",
+            "Informe o atalho que você configurou no EarTrumpet para abrir o flyout (ex.: Ctrl+Alt+E). " +
+            "Deixe vazio para desativar.", atual);
+        if (novo == null) return;
+
+        if (novo.Length > 0 && !AtalhoTeclado.TentarAnalisar(novo, out _, out _))
+        {
+            MessageBox.Show("Atalho inválido. Use o formato Ctrl+Alt+E (modificadores: Ctrl, Alt, Shift, Win).",
+                "Cais", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        Config.AtalhoEarTrumpet = novo;
+        _configService.Salvar();
     }
 
     // ---------- posicionamento ----------
@@ -171,6 +261,7 @@ public partial class DockWindow : Window
         var chavesVivas = new HashSet<string>();
 
         PainelApps.Children.Clear();
+        AplicarTamanhoAosWidgets();
 
         void Adicionar(EntradaDock entrada)
         {
