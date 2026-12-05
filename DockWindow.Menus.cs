@@ -92,7 +92,7 @@ public partial class DockWindow
     {
         menu.Items.Clear();
 
-        var opcoes = new MenuItem { Header = "Opções e aparência…" };
+        var opcoes = new MenuItem { Header = "Configurações…" };
         opcoes.Click += (_, _) => AbrirOpcoes();
         menu.Items.Add(opcoes);
         menu.Items.Add(new Separator());

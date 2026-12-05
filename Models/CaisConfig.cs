@@ -15,6 +15,11 @@ internal sealed class CaisConfig
     public bool Ampliacao { get; set; } = false;
     public bool OcultarBarraTarefas { get; set; } = false;
 
+    // ---- widgets ----
+    public bool MostrarClima { get; set; } = true;
+    public bool MostrarRelogio { get; set; } = true;
+    public bool MostrarVolume { get; set; } = true;
+
     // ---- aparência ----
     /// <summary>Escala do ícone sob o mouse quando a ampliação está ligada (1,2 a 2,2).</summary>
     public double EscalaAmpliacao { get; set; } = 1.65;

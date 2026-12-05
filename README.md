@@ -1,4 +1,4 @@
-﻿# Cais
+# Cais
 
 Uma dock estilo macOS para o Windows 10/11, nativa. Feita em **C# + WPF (.NET 10)**,
 sem Electron, sem webview e sem pacotes NuGet: só P/Invoke e COM interop.
@@ -57,11 +57,17 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
     (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
 
-### Opções e aparência
+### Configurações
 
-Botão direito na barra → **Opções e aparência…** (ou botão direito no volume → **Configurações**). As mudanças valem na hora:
-tamanho dos ícones, zoom (força, alcance, balanço) e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada), opacidade do fundo, cantos arredondados e
-animações de entrada e saída dos ícones.
+Botão direito na barra → **Configurações…** (ou botão direito no volume → **Configurações**). Menu lateral com as páginas:
+
+- **Aparência:** tamanho dos ícones, opacidade do fundo, cantos arredondados e animações de entrada e saída.
+- **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
+- **Widgets:** mostrar ou ocultar clima, relógio e volume, e trocar a cidade do clima.
+- **Geral:** iniciar com o Windows, ocultar a barra de tarefas e abrir a pasta de configurações.
+- **Ilha** (em breve), **Sobre.**
+
+Tudo vale na hora e é salvo sozinho.
 
 ### Configuração
 

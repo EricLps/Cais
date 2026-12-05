@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Cais.Models;
 using Cais.Native;
+using Cais.Opcoes;
 using Cais.Services;
 using Cais.Widgets;
 
@@ -120,7 +121,7 @@ public partial class DockWindow : Window
         _widgetRelogio = new WidgetRelogio();
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
-        _widgetVolume.ConfiguracoesSolicitadas += AbrirOpcoes;
+        _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
         _widgetVolume.SairSolicitado += Sair;
 
         PainelWidgets.Margin = new Thickness(6, 0, 0, 0);
@@ -129,6 +130,7 @@ public partial class DockWindow : Window
         PainelWidgets.Children.Add(_widgetVolume);
 
         _clima.Iniciar();
+        AplicarAparencia();
     }
 
     private void AplicarTamanhoAosWidgets()
@@ -169,6 +171,9 @@ public partial class DockWindow : Window
         fundo.Freeze();
         Barra.Background = fundo;
         Barra.CornerRadius = new CornerRadius(Config.RaioBarra);
+        if (_widgetClima != null) _widgetClima.Visibility = Config.MostrarClima ? Visibility.Visible : Visibility.Collapsed;
+        if (_widgetRelogio != null) _widgetRelogio.Visibility = Config.MostrarRelogio ? Visibility.Visible : Visibility.Collapsed;
+        if (_widgetVolume != null) _widgetVolume.Visibility = Config.MostrarVolume ? Visibility.Visible : Visibility.Collapsed;
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
         Barra.Padding = new Thickness(10, 8, 10, 8);
         PainelApps.Margin = new Thickness(0);
@@ -176,9 +181,23 @@ public partial class DockWindow : Window
         ReservarAlturaDaAmpliacao();
     }
 
-    /// <summary>Abre a janela de opções de aparência.</summary>
-    private void AbrirOpcoes() =>
-        JanelaOpcoes.Abrir(Config, AplicarAparencia, _configService.Salvar, RecriarIcones);
+    /// <summary>Abre a janela de configurações (opcionalmente já em uma página).</summary>
+    private void AbrirOpcoes(string? pagina = null) =>
+        JanelaConfiguracoes.Abrir(new ContextoConfiguracoes
+        {
+            Config = Config,
+            Aplicar = AplicarAparencia,
+            Salvar = _configService.Salvar,
+            RecriarIcones = RecriarIcones,
+            AlterarCidade = ConfigurarCidadeAsync,
+            AbrirPastaDeConfiguracoes = AbrirPastaDeConfiguracoes,
+            OcultarBarraDeTarefas = ocultar =>
+            {
+                Config.OcultarBarraTarefas = ocultar;
+                BarraTarefaService.OcultarAutomaticamente(ocultar);
+                _configService.Salvar();
+            }
+        }, pagina);
 
     /// <summary>Reconstrói os ícones (ex.: depois de mudar o tamanho).</summary>
     public void RecriarIcones()
