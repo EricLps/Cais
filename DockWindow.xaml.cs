@@ -116,7 +116,7 @@ public partial class DockWindow : Window
         _widgetRelogio = new WidgetRelogio();
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
-        _widgetVolume.ConfiguracoesSolicitadas += AbrirPastaDeConfiguracoes;
+        _widgetVolume.ConfiguracoesSolicitadas += AbrirOpcoes;
         _widgetVolume.SairSolicitado += Sair;
 
         PainelWidgets.Margin = new Thickness(6, 0, 0, 0);
@@ -168,6 +168,10 @@ public partial class DockWindow : Window
 
         ReservarAlturaDaAmpliacao();
     }
+
+    /// <summary>Abre a janela de opções de aparência.</summary>
+    private void AbrirOpcoes() =>
+        JanelaOpcoes.Abrir(Config, AplicarAparencia, _configService.Salvar, RecriarIcones);
 
     /// <summary>Reconstrói os ícones (ex.: depois de mudar o tamanho).</summary>
     public void RecriarIcones()

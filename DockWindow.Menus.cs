@@ -92,6 +92,11 @@ public partial class DockWindow
     {
         menu.Items.Clear();
 
+        var opcoes = new MenuItem { Header = "Opções e aparência…" };
+        opcoes.Click += (_, _) => AbrirOpcoes();
+        menu.Items.Add(opcoes);
+        menu.Items.Add(new Separator());
+
         var ampliacao = new MenuItem { Header = "Ampliação dos ícones", IsCheckable = true, IsChecked = Config.Ampliacao };
         ampliacao.Click += (_, _) =>
         {
