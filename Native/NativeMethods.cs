@@ -243,4 +243,11 @@ internal static class NativeMethods
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName", PreserveSig = false)]
     public static extern void SHCreateItemFromParsingName(string path, IntPtr bindCtx, ref Guid riid,
         [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
+
+    [DllImport("kernel32.dll")]
+    public static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll", EntryPoint = "K32EmptyWorkingSet")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool EmptyWorkingSet(IntPtr processo);
 }

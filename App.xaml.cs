@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using Cais.Services;
 
 namespace Cais;
 
@@ -31,6 +32,7 @@ public partial class App : Application
 
         _dock = new DockWindow();
         _dock.Show();
+        MemoriaService.Iniciar();
     }
 
     protected override void OnExit(ExitEventArgs e)

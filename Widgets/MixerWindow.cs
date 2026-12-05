@@ -324,5 +324,6 @@ internal sealed class MixerWindow : Window
         _volume.Mudou -= AoMudarVolume;
         _aberta = null;
         _fechadaEm = DateTime.UtcNow;
+        MemoriaService.Agendar();
     }
 }
