@@ -1,4 +1,4 @@
-# Cais
+﻿# Cais
 
 Uma dock estilo macOS para o Windows 10/11, nativa. Feita em **C# + WPF (.NET 10)**,
 sem Electron, sem webview e sem pacotes NuGet: só P/Invoke e COM interop.
@@ -60,7 +60,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 ### Opções e aparência
 
 Botão direito na barra → **Opções e aparência…** (ou botão direito no volume → **Configurações**). As mudanças valem na hora:
-tamanho dos ícones, zoom (força, alcance, balanço, barra que cresce junto), opacidade do fundo, cantos arredondados e
+tamanho dos ícones, zoom (força, alcance, balanço) e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada), opacidade do fundo, cantos arredondados e
 animações de entrada e saída dos ícones.
 
 ### Configuração

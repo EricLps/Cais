@@ -22,8 +22,10 @@ internal sealed class CaisConfig
     public double AlcanceAmpliacao { get; set; } = 2.6;
     /// <summary>Amortecimento da mola do zoom: menor balança mais, 1 assenta seco (0,5 a 1).</summary>
     public double AmortecimentoAmpliacao { get; set; } = 0.72;
-    /// <summary>A barra cresce junto com o ícone ampliado.</summary>
-    public bool BarraAcompanhaZoom { get; set; } = true;
+    /// <summary>Quanto a barra sobe para cobrir o ícone ampliado: 0 = fica parada, 1 = cobre certinho (0 a 1,5).</summary>
+    public double ExpansaoVerticalBarra { get; set; } = 1.0;
+    /// <summary>Quanto a barra se alarga para acomodar os ícones que crescem: 0 = parada, 1 = acomoda tudo (0 a 1).</summary>
+    public double ExpansaoLateralBarra { get; set; } = 1.0;
     /// <summary>Opacidade do fundo da barra (0,3 a 1).</summary>
     public double OpacidadeBarra { get; set; } = 0.85;
     /// <summary>Raio dos cantos da barra (0 a 32).</summary>

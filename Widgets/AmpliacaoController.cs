@@ -24,8 +24,16 @@ internal sealed class AmpliacaoController
     private bool _ativa;
     private TimeSpan _ultimoQuadro;
 
-    /// <summary>Quanto a barra precisa crescer para cima (em px) para acompanhar o ícone mais ampliado.</summary>
-    public event Action<double>? AlturaExtraMudou;
+    /// <summary>
+    /// Quanto a barra deve crescer: (para cima, para os lados), em px, já multiplicado pelas frações
+    /// <see cref="ExpansaoVertical"/> e <see cref="ExpansaoLateral"/>.
+    /// </summary>
+    public event Action<double, double>? ExpansaoMudou;
+
+    /// <summary>0 = a barra não sobe; 1 = sobe exatamente o quanto o ícone ampliado sobe.</summary>
+    public double ExpansaoVertical { get; set; } = 1;
+    /// <summary>0 = a barra não se alarga; 1 = alarga o quanto os ícones ampliados ocupam a mais.</summary>
+    public double ExpansaoLateral { get; set; } = 1;
 
     /// <summary>Escala do ícone sob o mouse.</summary>
     public double EscalaMaxima { get; set; } = 1.65;
@@ -99,6 +107,7 @@ internal sealed class AmpliacaoController
         }
         bool estavel = true;
         double alturaExtra = 0;
+        double larguraExtra = 0;
         double totalExtra = 0;
         var itens = new List<(UIElement Elemento, double Escala, double Extra)>();
 
@@ -135,7 +144,9 @@ internal sealed class AmpliacaoController
         }
 
         // Mantém o conjunto centralizado: cada item é empurrado pelo que os anteriores cresceram.
-        double acumulado = -totalExtra / 2;
+        // A barra alarga ExpansaoLateral*total (centrada), então só o que sobra é compensado aqui.
+        larguraExtra = Math.Max(0, totalExtra) * ExpansaoLateral;
+        double acumulado = -totalExtra / 2 + larguraExtra / 2;
         foreach (var (elemento, escala, extra) in itens)
         {
             double deslocamento = acumulado + extra / 2;
@@ -146,7 +157,8 @@ internal sealed class AmpliacaoController
                 slot.Escala.ScaleX = escala;
                 slot.Escala.ScaleY = escala;
                 slot.Deslocamento.X = deslocamento;
-                alturaExtra = Math.Max(alturaExtra, (escala - 1) * slot.ActualHeight);
+                // 6 px é a folga entre o topo da área do ícone e a imagem.
+                alturaExtra = Math.Max(alturaExtra, (escala - 1) * (slot.ActualHeight - 6));
                 // A dica sobe junto com o ícone ampliado, para não ficar por cima dele.
                 ToolTipService.SetVerticalOffset(slot, -6 - (slot.Tamanho + 12) * (escala - 1));
             }
@@ -159,7 +171,7 @@ internal sealed class AmpliacaoController
             }
         }
 
-        AlturaExtraMudou?.Invoke(alturaExtra);
+        ExpansaoMudou?.Invoke(alturaExtra * ExpansaoVertical, larguraExtra);
 
         // Assentou no alvo: desliga o loop (volta a ligar no próximo movimento do mouse).
         if (estavel)

@@ -19,6 +19,16 @@ internal sealed class JanelaOpcoes : Window
     private readonly Action _recriarIcones;
     private readonly StackPanel _conteudo = new();
     private bool _montando;
+    private bool _personalizado;
+
+    /// <summary>Modelos prontos de expansão da barra: (nome, vertical, lateral).</summary>
+    private static readonly (string Nome, double Vertical, double Lateral)[] Modelos =
+    {
+        ("Fixa", 0, 0),
+        ("Cobrir o ícone", 1, 1),
+        ("Só para cima", 1, 0),
+        ("Só para os lados", 0, 1),
+    };
 
     private JanelaOpcoes(CaisConfig config, Action aplicar, Action salvar, Action recriarIcones)
     {
@@ -98,11 +108,9 @@ internal sealed class JanelaOpcoes : Window
             _config.AmortecimentoAmpliacao = 1.5 - v;
             _aplicar();
         });
-        Chave("A barra cresce junto com o zoom", _config.BarraAcompanhaZoom, v =>
-        {
-            _config.BarraAcompanhaZoom = v;
-            _aplicar();
-        });
+
+        Titulo("Barra durante o zoom");
+        MontarExpansao();
 
         Titulo("Barra");
         Deslizante("Opacidade do fundo", _config.OpacidadeBarra, 0.3, 1, 0.05, v => $"{v * 100:0}%", v =>
@@ -137,6 +145,76 @@ internal sealed class JanelaOpcoes : Window
         _montando = false;
     }
 
+    private int ModeloAtual()
+    {
+        for (int i = 0; i < Modelos.Length; i++)
+        {
+            if (Math.Abs(Modelos[i].Vertical - _config.ExpansaoVerticalBarra) < 0.001
+                && Math.Abs(Modelos[i].Lateral - _config.ExpansaoLateralBarra) < 0.001)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Escolha entre modelos prontos ou "Personalizada" (dois controles livres).</summary>
+    private void MontarExpansao()
+    {
+        int atual = ModeloAtual();
+        bool personalizada = _personalizado || atual < 0;
+
+        var fileira = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+        for (int i = 0; i < Modelos.Length; i++)
+        {
+            var modelo = Modelos[i];
+            fileira.Children.Add(CriarFicha(modelo.Nome, !personalizada && i == atual, () =>
+            {
+                _personalizado = false;
+                _config.ExpansaoVerticalBarra = modelo.Vertical;
+                _config.ExpansaoLateralBarra = modelo.Lateral;
+                _aplicar();
+                _salvar();
+                Montar();
+            }));
+        }
+        fileira.Children.Add(CriarFicha("Personalizada", personalizada, () =>
+        {
+            _personalizado = true;
+            Montar();
+        }));
+        _conteudo.Children.Add(fileira);
+
+        if (!personalizada) return;
+
+        Deslizante("Subir a barra", _config.ExpansaoVerticalBarra, 0, 1.5, 0.05,
+            v => v < 0.03 ? "parada" : Math.Abs(v - 1) < 0.03 ? "cobre o ícone" : $"{v * 100:0}%", v =>
+            {
+                _config.ExpansaoVerticalBarra = v;
+                _aplicar();
+            });
+        Deslizante("Alargar a barra", _config.ExpansaoLateralBarra, 0, 1, 0.05,
+            v => v < 0.03 ? "parada" : Math.Abs(v - 1) < 0.03 ? "acomoda tudo" : $"{v * 100:0}%", v =>
+            {
+                _config.ExpansaoLateralBarra = v;
+                _aplicar();
+            });
+    }
+
+    private static Border CriarFicha(string texto, bool selecionada, Action aoClicar)
+    {
+        var destaque = (Brush)Application.Current.FindResource("PincelDestaque");
+        var ficha = new Border
+        {
+            Child = new TextBlock { Text = texto, FontSize = 13 },
+            Padding = new Thickness(12, 6, 12, 6),
+            Margin = new Thickness(0, 0, 8, 8),
+            CornerRadius = new CornerRadius(14),
+            Cursor = Cursors.Hand,
+            Background = selecionada ? destaque : new SolidColorBrush(Color.FromArgb(30, 255, 255, 255))
+        };
+        ficha.MouseLeftButtonUp += (_, _) => aoClicar();
+        return ficha;
+    }
+
     private void RestaurarPadroes()
     {
         var padrao = new CaisConfig();
@@ -145,7 +223,9 @@ internal sealed class JanelaOpcoes : Window
         _config.EscalaAmpliacao = padrao.EscalaAmpliacao;
         _config.AlcanceAmpliacao = padrao.AlcanceAmpliacao;
         _config.AmortecimentoAmpliacao = padrao.AmortecimentoAmpliacao;
-        _config.BarraAcompanhaZoom = padrao.BarraAcompanhaZoom;
+        _config.ExpansaoVerticalBarra = padrao.ExpansaoVerticalBarra;
+        _config.ExpansaoLateralBarra = padrao.ExpansaoLateralBarra;
+        _personalizado = false;
         _config.OpacidadeBarra = padrao.OpacidadeBarra;
         _config.RaioBarra = padrao.RaioBarra;
         _config.AnimarEntradaSaida = padrao.AnimarEntradaSaida;

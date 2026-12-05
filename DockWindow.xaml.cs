@@ -49,8 +49,12 @@ public partial class DockWindow : Window
         _ampliacao = new AmpliacaoController(PainelApps);
         PainelApps.MouseMove += (_, e) => _ampliacao.MouseMoveu(e.GetPosition(PainelApps).X);
         PainelApps.MouseLeave += (_, _) => _ampliacao.MouseSaiu();
-        // A barra sobe junto com o ícone ampliado: o conteúdo fica preso embaixo e o topo cresce.
-        _ampliacao.AlturaExtraMudou += extra => Barra.Padding = new Thickness(10, 8 + (Config.BarraAcompanhaZoom ? extra : 0), 10, 8);
+        // A barra acompanha o zoom: o conteúdo fica preso embaixo, o topo sobe e a barra se alarga.
+        _ampliacao.ExpansaoMudou += (acima, lados) =>
+        {
+            Barra.Padding = new Thickness(10, 8 + acima, 10, 8);
+            PainelApps.Margin = new Thickness(0, 0, lados, 0);
+        };
         IniciarArrastar();
         IniciarMenus();
 
@@ -156,6 +160,8 @@ public partial class DockWindow : Window
         _ampliacao.EscalaMaxima = Config.EscalaAmpliacao;
         _ampliacao.AlcanceEmSlots = Config.AlcanceAmpliacao;
         _ampliacao.Amortecimento = Config.AmortecimentoAmpliacao;
+        _ampliacao.ExpansaoVertical = Config.ExpansaoVerticalBarra;
+        _ampliacao.ExpansaoLateral = Config.ExpansaoLateralBarra;
         _ampliacao.Ativa = Config.Ampliacao;
 
         byte alfa = (byte)Math.Round(Math.Clamp(Config.OpacidadeBarra, 0.3, 1) * 255);
@@ -163,8 +169,9 @@ public partial class DockWindow : Window
         fundo.Freeze();
         Barra.Background = fundo;
         Barra.CornerRadius = new CornerRadius(Config.RaioBarra);
-        if (!Config.BarraAcompanhaZoom)
-            Barra.Padding = new Thickness(10, 8, 10, 8);
+        // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
+        Barra.Padding = new Thickness(10, 8, 10, 8);
+        PainelApps.Margin = new Thickness(0);
 
         ReservarAlturaDaAmpliacao();
     }
@@ -189,16 +196,25 @@ public partial class DockWindow : Window
         if (!Config.Ampliacao)
         {
             Raiz.MinHeight = 0;
+            Raiz.MinWidth = 0;
             return;
         }
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             double alturaSlot = Config.TamanhoIcone + 22;
-            double extraMaximo = (_ampliacao.EscalaMaxima - 1) * alturaSlot;
-            double natural = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
-            // conteúdo + padding (8+8) + borda (2) + margem de baixo (8)
-            Raiz.MinHeight = natural + 18 + 8 + extraMaximo;
+            double larguraSlot = SlotApp.LarguraSlot(Config.TamanhoIcone);
+            double crescimento = _ampliacao.EscalaMaxima - 1;
+            double extraVertical = crescimento * (alturaSlot - 6) * Math.Max(Config.ExpansaoVerticalBarra, 0);
+            // Soma aproximada do que os ícones ao alcance do mouse ocupam a mais (curva de cosseno).
+            double extraLateral = crescimento * larguraSlot * Math.Min(_ampliacao.AlcanceEmSlots, _slots.Count)
+                                  * Math.Max(Config.ExpansaoLateralBarra, 0);
+
+            double naturalAltura = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
+            double naturalLargura = Barra.Child is FrameworkElement c2 ? c2.DesiredSize.Width - PainelApps.Margin.Right : 0;
+            // conteúdo + padding (8+8 / 10+10) + borda (2) + margem de baixo (8)
+            Raiz.MinHeight = naturalAltura + 18 + 8 + extraVertical;
+            Raiz.MinWidth = naturalLargura + 22 + extraLateral;
         });
     }
 
