@@ -1,6 +1,6 @@
 # Cais
 
-Uma dock estilo macOS para o Windows 10/11, nativa e de código aberto. Feita em **C# + WPF (.NET 10)**,
+Uma dock estilo macOS para o Windows 10/11, nativa. Feita em **C# + WPF (.NET 10)**,
 sem Electron, sem webview e sem pacotes NuGet: só P/Invoke e COM interop.
 
 ![Cais](docs/screenshot.png)
@@ -87,4 +87,4 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 
 ## Licença
 
-[MIT](LICENSE) © 2026 Eric Lopes Winkelmann
+Todos os direitos reservados © 2026 Eric Lopes Winkelmann. Veja o arquivo [LICENSE](LICENSE).
