@@ -130,11 +130,26 @@ public partial class DockWindow : Window
         _widgetVolume?.AplicarTamanho(tamanho);
     }
 
+    /// <summary>Retângulo do widget de volume em pixels de tela (o flyout abre acima dele).</summary>
+    private RECT? AncoraDoVolume()
+    {
+        if (_widgetVolume == null || !_widgetVolume.IsVisible) return null;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var topoEsquerdo = _widgetVolume.PointToScreen(new Point(0, 0));
+        return new RECT
+        {
+            Left = (int)topoEsquerdo.X,
+            Top = (int)topoEsquerdo.Y,
+            Right = (int)(topoEsquerdo.X + _widgetVolume.ActualWidth * dpi.DpiScaleX),
+            Bottom = (int)(topoEsquerdo.Y + _widgetVolume.ActualHeight * dpi.DpiScaleY)
+        };
+    }
+
     private async Task AbrirEarTrumpetAsync()
     {
         try
         {
-            var resultado = await EarTrumpetService.AbrirAsync(Config);
+            var resultado = await EarTrumpetService.AbrirAsync(Config, AncoraDoVolume());
             switch (resultado)
             {
                 case ResultadoEarTrumpet.RodandoSemAtalho:

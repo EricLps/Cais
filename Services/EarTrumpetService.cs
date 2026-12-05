@@ -47,15 +47,21 @@ internal static class EarTrumpetService
         return processos.Length > 0 ? processos[0] : null;
     }
 
-    public static async Task<ResultadoEarTrumpet> AbrirAsync(CaisConfig config)
+    /// <param name="ancora">Retângulo (em pixels de tela) do widget de volume; o flyout é reposicionado acima dele.</param>
+    public static async Task<ResultadoEarTrumpet> AbrirAsync(CaisConfig config, RECT? ancora = null)
     {
         using (var processo = ProcessoEmExecucao())
         {
             if (processo != null)
             {
                 // Melhor método: fazer o mesmo que um clique no ícone dele na bandeja.
+                bool jaEstavaAberto = JanelasVisiveisDo(processo.Id).Count > 0; // clicar de novo fecha o flyout
                 if (await Task.Run(InvocarIconeDaBandeja))
+                {
+                    if (ancora is RECT alvo && !jaEstavaAberto)
+                        await PosicionarFlyoutAsync(processo.Id, alvo);
                     return ResultadoEarTrumpet.FlyoutAcionado;
+                }
 
                 // Plano B: o atalho do flyout que o usuário informou nas configurações da Cais.
                 if (!string.IsNullOrWhiteSpace(config.AtalhoEarTrumpet) && AtalhoTeclado.Enviar(config.AtalhoEarTrumpet))
@@ -89,6 +95,59 @@ internal static class EarTrumpetService
     public static void AbrirMixerDoWindows()
     {
         Process.Start(new ProcessStartInfo("ms-settings:apps-volume") { UseShellExecute = true });
+    }
+
+    // ---------- posição do flyout ----------
+
+    /// <summary>
+    /// O EarTrumpet abre o flyout perto do ícone dele na bandeja. Assim que a janela aparece,
+    /// ela é movida para ficar centralizada acima do widget de volume da Cais.
+    /// </summary>
+    private static async Task PosicionarFlyoutAsync(int pid, RECT ancora)
+    {
+        for (int i = 0; i < 60; i++) // até ~1 s esperando a janela aparecer
+        {
+            var janelas = JanelasVisiveisDo(pid);
+            if (janelas.Count > 0)
+            {
+                MoverAcima(janelas[0], ancora);
+                await Task.Delay(120); // o flyout anima a entrada: confirma a posição depois
+                if (NativeMethods.IsWindowVisible(janelas[0]))
+                    MoverAcima(janelas[0], ancora);
+                return;
+            }
+            await Task.Delay(15);
+        }
+    }
+
+    private static void MoverAcima(IntPtr janela, RECT ancora)
+    {
+        if (!NativeMethods.GetWindowRect(janela, out var atual)) return;
+        if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out var area, 0)) return;
+
+        int largura = atual.Width, altura = atual.Height;
+        int folga = 12;
+        int x = (ancora.Left + ancora.Right) / 2 - largura / 2;
+        x = Math.Clamp(x, area.Left + folga, Math.Max(area.Left + folga, area.Right - largura - folga));
+        int y = ancora.Top - altura - folga;
+        if (y < area.Top + folga) y = area.Top + folga;
+
+        NativeMethods.SetWindowPos(janela, IntPtr.Zero, x, y, 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    private static List<IntPtr> JanelasVisiveisDo(int pid)
+    {
+        var lista = new List<IntPtr>();
+        NativeMethods.EnumWindows((hwnd, _) =>
+        {
+            NativeMethods.GetWindowThreadProcessId(hwnd, out uint dono);
+            if (dono == (uint)pid && NativeMethods.IsWindowVisible(hwnd) &&
+                NativeMethods.GetWindowRect(hwnd, out var r) && r.Width > 0 && r.Height > 0)
+                lista.Add(hwnd);
+            return true;
+        }, IntPtr.Zero);
+        return lista;
     }
 
     // ---------- ícone da bandeja (Automação de UI) ----------
