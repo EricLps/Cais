@@ -24,6 +24,11 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             Log.Erro("Exceção não tratada (AppDomain)", args.ExceptionObject as Exception);
 
+        // Cor de destaque do Windows para sliders e indicadores.
+        var vidro = SystemParameters.WindowGlassColor;
+        Resources["PincelDestaque"] = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(vidro.R, vidro.G, vidro.B));
+
         _dock = new DockWindow();
         _dock.Show();
     }
