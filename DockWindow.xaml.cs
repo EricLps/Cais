@@ -50,7 +50,7 @@ public partial class DockWindow : Window
         PainelApps.MouseMove += (_, e) => _ampliacao.MouseMoveu(e.GetPosition(PainelApps).X);
         PainelApps.MouseLeave += (_, _) => _ampliacao.MouseSaiu();
         // A barra sobe junto com o ícone ampliado: o conteúdo fica preso embaixo e o topo cresce.
-        _ampliacao.AlturaExtraMudou += extra => Barra.Padding = new Thickness(10, 8 + extra, 10, 8);
+        _ampliacao.AlturaExtraMudou += extra => Barra.Padding = new Thickness(10, 8 + (Config.BarraAcompanhaZoom ? extra : 0), 10, 8);
         IniciarArrastar();
         IniciarMenus();
 
@@ -87,8 +87,7 @@ public partial class DockWindow : Window
 
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
-        _ampliacao.Ativa = Config.Ampliacao;
-        ReservarAlturaDaAmpliacao();
+        AplicarAparencia();
         if (Config.OcultarBarraTarefas)
             BarraTarefaService.OcultarAutomaticamente(true);
         CriarWidgets();
@@ -151,6 +150,32 @@ public partial class DockWindow : Window
         };
     }
 
+    /// <summary>Aplica as opções de aparência da configuração (também chamada ao vivo pela janela de opções).</summary>
+    public void AplicarAparencia()
+    {
+        _ampliacao.EscalaMaxima = Config.EscalaAmpliacao;
+        _ampliacao.AlcanceEmSlots = Config.AlcanceAmpliacao;
+        _ampliacao.Amortecimento = Config.AmortecimentoAmpliacao;
+        _ampliacao.Ativa = Config.Ampliacao;
+
+        byte alfa = (byte)Math.Round(Math.Clamp(Config.OpacidadeBarra, 0.3, 1) * 255);
+        var fundo = new SolidColorBrush(Color.FromArgb(alfa, 0x18, 0x1A, 0x1F));
+        fundo.Freeze();
+        Barra.Background = fundo;
+        Barra.CornerRadius = new CornerRadius(Config.RaioBarra);
+        if (!Config.BarraAcompanhaZoom)
+            Barra.Padding = new Thickness(10, 8, 10, 8);
+
+        ReservarAlturaDaAmpliacao();
+    }
+
+    /// <summary>Reconstrói os ícones (ex.: depois de mudar o tamanho).</summary>
+    public void RecriarIcones()
+    {
+        _assinaturaEstrutura = "";
+        Atualizar();
+    }
+
     /// <summary>
     /// Com a ampliação ligada, reserva na janela o espaço em que a barra vai crescer, para a janela
     /// não mudar de tamanho a cada quadro da animação.
@@ -166,7 +191,7 @@ public partial class DockWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             double alturaSlot = Config.TamanhoIcone + 22;
-            double extraMaximo = (AmpliacaoController.EscalaMaxima - 1) * alturaSlot;
+            double extraMaximo = (_ampliacao.EscalaMaxima - 1) * alturaSlot;
             double natural = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
             // conteúdo + padding (8+8) + borda (2) + margem de baixo (8)
             Raiz.MinHeight = natural + 18 + 8 + extraMaximo;
@@ -310,6 +335,11 @@ public partial class DockWindow : Window
         foreach (var (chave, slot) in saindo)
         {
             _slots.Remove(chave);
+            if (!Config.AnimarEntradaSaida)
+            {
+                PainelApps.Children.Remove(slot);
+                continue;
+            }
             int indiceAntigo = PainelApps.Children.IndexOf(slot);
             int posicao = 0;
             for (int i = indiceAntigo - 1; i >= 0; i--)
@@ -348,7 +378,7 @@ public partial class DockWindow : Window
         }
 
         // A primeira montagem (ao abrir a Cais) aparece de uma vez; depois, cada novo item anima.
-        if (_primeiraMontagemFeita)
+        if (_primeiraMontagemFeita && Config.AnimarEntradaSaida)
         {
             foreach (var slot in novos)
                 slot.AnimarEntrada();

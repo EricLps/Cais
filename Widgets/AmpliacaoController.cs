@@ -11,13 +11,10 @@ namespace Cais.Widgets;
 /// </summary>
 internal sealed class AmpliacaoController
 {
-    public const double EscalaMaxima = 1.65;
-    private const double AlcanceEmSlots = 2.6;
 
     private readonly Panel _painel;
     // Mola levemente subamortecida: o ícone passa um pouco do ponto e assenta, como no macOS.
     private const double Rigidez = 420;
-    private const double Amortecimento = 0.72;
 
     private readonly Dictionary<UIElement, double> _escalas = new();
     private readonly Dictionary<UIElement, double> _velocidades = new();
@@ -29,6 +26,13 @@ internal sealed class AmpliacaoController
 
     /// <summary>Quanto a barra precisa crescer para cima (em px) para acompanhar o ícone mais ampliado.</summary>
     public event Action<double>? AlturaExtraMudou;
+
+    /// <summary>Escala do ícone sob o mouse.</summary>
+    public double EscalaMaxima { get; set; } = 1.65;
+    /// <summary>Alcance do zoom, em larguras de slot.</summary>
+    public double AlcanceEmSlots { get; set; } = 2.6;
+    /// <summary>Amortecimento da mola (menor = mais balanço).</summary>
+    public double Amortecimento { get; set; } = 0.72;
 
     public AmpliacaoController(Panel painel) => _painel = painel;
 

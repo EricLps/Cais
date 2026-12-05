@@ -96,8 +96,7 @@ public partial class DockWindow
         ampliacao.Click += (_, _) =>
         {
             Config.Ampliacao = ampliacao.IsChecked;
-            _ampliacao.Ativa = Config.Ampliacao;
-            ReservarAlturaDaAmpliacao();
+            AplicarAparencia();
             _configService.Salvar();
         };
         menu.Items.Add(ampliacao);

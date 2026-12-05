@@ -14,4 +14,20 @@ internal sealed class CaisConfig
     public int TamanhoIcone { get; set; } = 56;
     public bool Ampliacao { get; set; } = false;
     public bool OcultarBarraTarefas { get; set; } = false;
+
+    // ---- aparência ----
+    /// <summary>Escala do ícone sob o mouse quando a ampliação está ligada (1,2 a 2,2).</summary>
+    public double EscalaAmpliacao { get; set; } = 1.65;
+    /// <summary>Quantos ícones vizinhos acompanham o zoom (1,5 a 4).</summary>
+    public double AlcanceAmpliacao { get; set; } = 2.6;
+    /// <summary>Amortecimento da mola do zoom: menor balança mais, 1 assenta seco (0,5 a 1).</summary>
+    public double AmortecimentoAmpliacao { get; set; } = 0.72;
+    /// <summary>A barra cresce junto com o ícone ampliado.</summary>
+    public bool BarraAcompanhaZoom { get; set; } = true;
+    /// <summary>Opacidade do fundo da barra (0,3 a 1).</summary>
+    public double OpacidadeBarra { get; set; } = 0.85;
+    /// <summary>Raio dos cantos da barra (0 a 32).</summary>
+    public int RaioBarra { get; set; } = 20;
+    /// <summary>Anima a entrada e a saída dos ícones.</summary>
+    public bool AnimarEntradaSaida { get; set; } = true;
 }
