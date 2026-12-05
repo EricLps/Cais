@@ -15,7 +15,12 @@ internal sealed class AmpliacaoController
     private const double AlcanceEmSlots = 2.6;
 
     private readonly Panel _painel;
+    // Mola levemente subamortecida: o ícone passa um pouco do ponto e assenta, como no macOS.
+    private const double Rigidez = 420;
+    private const double Amortecimento = 0.72;
+
     private readonly Dictionary<UIElement, double> _escalas = new();
+    private readonly Dictionary<UIElement, double> _velocidades = new();
     private readonly Dictionary<UIElement, TranslateTransform> _deslocamentos = new();
     private double? _mouseX;
     private bool _rodando;
@@ -72,7 +77,19 @@ internal sealed class AmpliacaoController
         _ultimoQuadro = tempo;
         if (dt <= 0) return; // mesmo quadro de render repetido
 
-        double suavizacao = 1 - Math.Exp(-dt * 18);
+        double atrito = 2 * Amortecimento * Math.Sqrt(Rigidez);
+        int passos = Math.Max(1, (int)Math.Ceiling(dt / (1.0 / 120)));
+        double h = dt / passos;
+        if (_escalas.Count > _painel.Children.Count + 4)
+        {
+            // Esquece slots que já saíram da dock.
+            var vivos = _painel.Children.Cast<UIElement>().ToHashSet();
+            foreach (var morto in _escalas.Keys.Where(k => !vivos.Contains(k)).ToList())
+            {
+                _escalas.Remove(morto);
+                _velocidades.Remove(morto);
+            }
+        }
         bool estavel = true;
         double totalExtra = 0;
         var itens = new List<(UIElement Elemento, double Escala, double Extra)>();
@@ -92,9 +109,17 @@ internal sealed class AmpliacaoController
 
             _escalas.TryGetValue(filho, out double atual);
             if (atual == 0) atual = 1;
-            double nova = atual + (alvo - atual) * suavizacao;
-            if (Math.Abs(nova - alvo) < 0.002) nova = alvo; else estavel = false;
+            _velocidades.TryGetValue(filho, out double velocidade);
+            double nova = atual;
+            for (int i = 0; i < passos; i++)
+            {
+                velocidade += (Rigidez * (alvo - nova) - atrito * velocidade) * h;
+                nova += velocidade * h;
+            }
+            if (Math.Abs(nova - alvo) < 0.002 && Math.Abs(velocidade) < 0.02) { nova = alvo; velocidade = 0; }
+            else estavel = false;
             _escalas[filho] = nova;
+            _velocidades[filho] = velocidade;
 
             double extra = largura * (nova - 1);
             totalExtra += extra;
@@ -113,6 +138,8 @@ internal sealed class AmpliacaoController
                 slot.Escala.ScaleX = escala;
                 slot.Escala.ScaleY = escala;
                 slot.Deslocamento.X = deslocamento;
+                // A dica sobe junto com o ícone ampliado, para não ficar por cima dele.
+                ToolTipService.SetVerticalOffset(slot, -6 - (slot.Tamanho + 12) * (escala - 1));
             }
             else
             {
