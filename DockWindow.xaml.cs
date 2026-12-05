@@ -36,12 +36,19 @@ public partial class DockWindow : Window
     private WidgetClima? _widgetClima;
     private WidgetRelogio? _widgetRelogio;
     private WidgetVolume? _widgetVolume;
+    private readonly AmpliacaoController _ampliacao;
 
     private CaisConfig Config => _configService.Config;
 
     public DockWindow()
     {
         InitializeComponent();
+
+        _ampliacao = new AmpliacaoController(PainelApps);
+        PainelApps.MouseMove += (_, e) => _ampliacao.MouseMoveu(e.GetPosition(PainelApps).X);
+        PainelApps.MouseLeave += (_, _) => _ampliacao.MouseSaiu();
+        IniciarArrastar();
+        IniciarMenus();
 
         SourceInitialized += AoInicializarFonte;
         Loaded += AoCarregar;
@@ -76,6 +83,9 @@ public partial class DockWindow : Window
 
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
+        _ampliacao.Ativa = Config.Ampliacao;
+        if (Config.OcultarBarraTarefas)
+            BarraTarefaService.OcultarAutomaticamente(true);
         CriarWidgets();
         Atualizar();
         Reposicionar();
@@ -86,6 +96,7 @@ public partial class DockWindow : Window
     {
         _timer.Stop();
         SystemParameters.StaticPropertyChanged -= AoMudarParametroDoSistema;
+        BarraTarefaService.Restaurar();
         _clima?.Dispose();
         _volume?.Dispose();
     }
@@ -271,6 +282,9 @@ public partial class DockWindow : Window
                 slot = new SlotApp(entrada);
                 slot.MouseLeftButtonUp += AoClicarSlot;
                 slot.MouseUp += AoSoltarBotaoSlot;
+                slot.PreviewMouseLeftButtonDown += AoPressionarSlot;
+                slot.PreviewMouseMove += AoMoverSlot;
+                PrepararMenuDoSlot(slot);
                 _slots[entrada.Chave] = slot;
             }
 
@@ -304,6 +318,7 @@ public partial class DockWindow : Window
     private void AoClicarSlot(object sender, MouseButtonEventArgs e)
     {
         if (sender is not SlotApp slot) return;
+        _slotPressionado = null;
         bool novaInstancia = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         Acionar(slot, novaInstancia);
         e.Handled = true;
