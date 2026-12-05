@@ -147,16 +147,8 @@ public partial class DockWindow
         cidade.Click += async (_, _) => await ConfigurarCidadeAsync();
         menu.Items.Add(cidade);
 
-        var atalho = new MenuItem { Header = "Atalho do EarTrumpet…" };
-        atalho.Click += (_, _) => ConfigurarAtalhoEarTrumpet();
-        menu.Items.Add(atalho);
-
         var pasta = new MenuItem { Header = "Abrir pasta de configurações" };
-        pasta.Click += (_, _) =>
-        {
-            Directory.CreateDirectory(ConfigService.Pasta);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{ConfigService.Pasta}\"") { UseShellExecute = true });
-        };
+        pasta.Click += (_, _) => AbrirPastaDeConfiguracoes();
         menu.Items.Add(pasta);
         menu.Items.Add(new Separator());
 
@@ -182,6 +174,12 @@ public partial class DockWindow
             MessageBox.Show($"Não foi possível encontrar \"{cidade}\" (ou está sem internet).",
                 "Cais — Clima", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+    }
+
+    private void AbrirPastaDeConfiguracoes()
+    {
+        Directory.CreateDirectory(ConfigService.Pasta);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{ConfigService.Pasta}\"") { UseShellExecute = true });
     }
 
     private void Sair()

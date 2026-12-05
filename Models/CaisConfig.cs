@@ -14,10 +14,4 @@ internal sealed class CaisConfig
     public int TamanhoIcone { get; set; } = 56;
     public bool Ampliacao { get; set; } = false;
     public bool OcultarBarraTarefas { get; set; } = false;
-
-    /// <summary>
-    /// Atalho que o usuário configurou no EarTrumpet para abrir o flyout (ex.: "Ctrl+Alt+E").
-    /// O EarTrumpet não tem protocolo URI nem linha de comando para isso.
-    /// </summary>
-    public string AtalhoEarTrumpet { get; set; } = "";
 }

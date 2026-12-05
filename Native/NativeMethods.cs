@@ -71,36 +71,6 @@ internal struct SIZE
     public int cx, cy;
 }
 
-[StructLayout(LayoutKind.Sequential)]
-internal struct MOUSEINPUT
-{
-    public int dx, dy;
-    public uint mouseData, dwFlags, time;
-    public IntPtr dwExtraInfo;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-internal struct KEYBDINPUT
-{
-    public ushort wVk, wScan;
-    public uint dwFlags, time;
-    public IntPtr dwExtraInfo;
-}
-
-[StructLayout(LayoutKind.Explicit)]
-internal struct INPUTUNION
-{
-    [FieldOffset(0)] public MOUSEINPUT mi;
-    [FieldOffset(0)] public KEYBDINPUT ki;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-internal struct INPUT
-{
-    public uint type;
-    public INPUTUNION u;
-}
-
 /// <summary>Declarações P/Invoke usadas pela Cais.</summary>
 internal static class NativeMethods
 {
@@ -130,8 +100,6 @@ internal static class NativeMethods
     public const uint ABM_SETSTATE = 0xA;
     public const int ABS_AUTOHIDE = 0x1;
     public const int ABS_ALWAYSONTOP = 0x2;
-    public const uint INPUT_KEYBOARD = 1;
-    public const uint KEYEVENTF_KEYUP = 0x0002;
 
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -228,9 +196,6 @@ internal static class NativeMethods
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowW")]
     public static extern IntPtr FindWindow(string className, string? windowName);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    public static extern uint SendInput(uint count, INPUT[] inputs, int size);
-
     [DllImport("user32.dll")]
     public static extern IntPtr GetDC(IntPtr hWnd);
 
@@ -278,8 +243,4 @@ internal static class NativeMethods
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName", PreserveSig = false)]
     public static extern void SHCreateItemFromParsingName(string path, IntPtr bindCtx, ref Guid riid,
         [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName", PreserveSig = false)]
-    public static extern void SHCreateShellItem(string path, IntPtr bindCtx, ref Guid riid,
-        [MarshalAs(UnmanagedType.Interface)] out IShellItem item);
 }

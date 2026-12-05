@@ -17,6 +17,7 @@ namespace Cais.Widgets;
 internal sealed class MixerWindow : Window
 {
     private static MixerWindow? _aberta;
+    private static DateTime _fechadaEm = DateTime.MinValue;
 
     private readonly VolumeService _volume;
     private readonly RECT _ancora;
@@ -70,6 +71,8 @@ internal sealed class MixerWindow : Window
             _aberta.Close();
             return;
         }
+        // O clique no widget tira o foco do mixer (que já fecha sozinho): não reabrir no mesmo clique.
+        if ((DateTime.UtcNow - _fechadaEm).TotalMilliseconds < 250) return;
         if (ancora is not RECT posicao || !volume.Disponivel) return;
 
         _aberta = new MixerWindow(volume, posicao);
@@ -320,5 +323,6 @@ internal sealed class MixerWindow : Window
     {
         _volume.Mudou -= AoMudarVolume;
         _aberta = null;
+        _fechadaEm = DateTime.UtcNow;
     }
 }

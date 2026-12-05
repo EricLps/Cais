@@ -11,42 +11,6 @@ internal interface IShellItemImageFactory
     int GetImage(SIZE size, uint flags, out IntPtr hbitmap);
 }
 
-/// <summary>Item do shell (arquivo, pasta, app da Store em AppsFolder...).</summary>
-[ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-internal interface IShellItem
-{
-    [PreserveSig]
-    int BindToHandler(IntPtr bindCtx, ref Guid bhid, ref Guid riid, out IntPtr ppv);
-
-    [PreserveSig]
-    int GetParent([MarshalAs(UnmanagedType.Interface)] out IShellItem parent);
-
-    [PreserveSig]
-    int GetDisplayName(uint sigdn, out IntPtr name);
-
-    [PreserveSig]
-    int GetAttributes(uint mask, out uint attributes);
-
-    [PreserveSig]
-    int Compare([MarshalAs(UnmanagedType.Interface)] IShellItem other, uint hint, out int order);
-}
-
-[ComImport, Guid("70629033-E363-4A28-A567-0DB78006E6D7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-internal interface IEnumShellItems
-{
-    [PreserveSig]
-    int Next(uint count, [MarshalAs(UnmanagedType.Interface)] out IShellItem item, out uint fetched);
-
-    [PreserveSig]
-    int Skip(uint count);
-
-    [PreserveSig]
-    int Reset();
-
-    [PreserveSig]
-    int Clone([MarshalAs(UnmanagedType.Interface)] out IEnumShellItems enumerator);
-}
-
 [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IShellLinkW
 {

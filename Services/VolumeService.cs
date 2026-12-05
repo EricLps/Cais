@@ -33,21 +33,6 @@ internal sealed class AppAudio
     }
 }
 
-/// <summary>Uma sessão de áudio (um app tocando som) com controle de volume próprio.</summary>
-internal sealed class SessaoAudio
-{
-    public required string Nome { get; init; }
-    public required uint Pid { get; init; }
-    public required float Nivel { get; init; }
-    internal required ISimpleAudioVolume Controle { get; init; }
-
-    public void DefinirNivel(float nivel)
-    {
-        var contexto = Guid.Empty;
-        Controle.SetMasterVolume(Math.Clamp(nivel, 0f, 1f), ref contexto);
-    }
-}
-
 /// <summary>
 /// Volume master do dispositivo de saída padrão via Core Audio (IAudioEndpointVolume).
 /// Recebe notificações em tempo real (volume/mudo) e troca de dispositivo padrão.
@@ -307,43 +292,6 @@ internal sealed class VolumeService : IDisposable
             apps.Add(new AppAudio { Nome = nome, Exe = exe, Tocando = tocando, Nivel = nivel, Mudo = mudo, Controles = controles });
         }
         return apps.OrderByDescending(a => a.Tocando).ThenBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
-    }
-
-    /// <summary>Apps que estão tocando áudio agora (sessões ativas), com volume individual.</summary>
-    public List<SessaoAudio> ListarSessoesAtivas()
-    {
-        var lista = new List<SessaoAudio>();
-        if (_dispositivo == null) return lista;
-
-        try
-        {
-            var iid = CoreAudioIds.IidAudioSessionManager2;
-            if (_dispositivo.Activate(ref iid, CoreAudioIds.CLSCTX_ALL, IntPtr.Zero, out var objeto) != 0)
-                return lista;
-
-            var gerenciador = (IAudioSessionManager2)objeto;
-            if (gerenciador.GetSessionEnumerator(out var sessoes) != 0)
-                return lista;
-
-            sessoes.GetCount(out int total);
-            for (int i = 0; i < total; i++)
-            {
-                if (sessoes.GetSession(i, out var sessao) != 0) continue;
-                if (sessao.GetState(out int estado) != 0 || estado != 1) continue; // 1 = ativa
-                if (sessao.IsSystemSoundsSession() == 0) continue; // S_OK = sons do sistema
-                sessao.GetProcessId(out uint pid);
-
-                var controle = (ISimpleAudioVolume)sessao;
-                if (controle.GetMasterVolume(out float nivel) != 0) continue;
-
-                lista.Add(new SessaoAudio { Nome = NomeDoProcesso(pid), Pid = pid, Nivel = nivel, Controle = controle });
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Erro("Falha ao listar sessões de áudio", ex);
-        }
-        return lista;
     }
 
     private static string NomeDoProcesso(uint pid)
