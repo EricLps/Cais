@@ -11,7 +11,7 @@ Uma barra única, escura e semitransparente, centralizada na parte de baixo da t
 
 - apps fixados e apps abertos, com ícones grandes e nítidos;
 - destaque no app em primeiro plano e um pontinho embaixo de cada app aberto;
-- widgets de **clima**, **relógio** e **volume** (com integração com o [EarTrumpet](https://github.com/File-New-Project/EarTrumpet)).
+- widgets de **clima**, **relógio** e **volume**, com mixer próprio no mesmo estilo da barra.
 
 ## Instalação
 
@@ -50,23 +50,12 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
   (ampliação, tamanho, ocultar a barra de tarefas do Windows, iniciar com o Windows, cidade do clima, pasta de configurações).
 - **Clima:** [Open-Meteo](https://open-meteo.com/) (gratuita, sem chave), atualiza a cada 30 min, com cache offline.
 - **Relógio:** hora com segundos e data em pt-BR.
-- **Volume:** Core Audio (`IAudioEndpointVolume`), atualizado em tempo real. Rolar muda o volume, clique do meio silencia,
-  botão direito lista os apps tocando áudio, cada um com seu slider.
+- **Volume:** Core Audio (`IAudioEndpointVolume`), atualizado em tempo real. Rolar muda o volume e o clique do meio silencia.
+  - **Clique esquerdo:** abre o mixer acima do widget, com a saída atual (clique para trocar), o volume geral e um slider
+    por app que usa áudio. Clicar no ícone de um app o silencia.
+  - **Botão direito:** lista as saídas de áudio (a atual vem marcada; clicar em outra a torna o padrão), **Mais configurações**
+    (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
-
-### Integração com o EarTrumpet
-
-O EarTrumpet **não tem protocolo URI nem argumento de linha de comando** para abrir o flyout (conferido no código-fonte:
-`App.xaml.cs`, `AppSettings.cs` e `Package.appxmanifest`); uma segunda instância apenas encerra. Por isso, ao clicar no
-widget de volume, a Cais **invoca o ícone do EarTrumpet na bandeja do Windows** (Automação de UI), com o mesmo efeito de
-um clique nele. Se o ícone estiver nos ícones ocultos (`^`), a Cais abre essa área e o encontra.
-
-Plano B, caso o ícone não esteja disponível: no EarTrumpet, defina um atalho para o flyout (Configurações) e, na Cais,
-clique com o botão direito no volume → **Configurar atalho do EarTrumpet…** e informe o mesmo atalho (ex.: `Ctrl+Alt+E`).
-
-Se o EarTrumpet não estiver rodando, a Cais o inicia (procurando o app em `AppsFolder`, sem chutar o AUMID). Se não estiver
-instalado, oferece instalar com `winget install -e --id File-New-Project.EarTrumpet` e abre o mixer do Windows
-(`ms-settings:apps-volume`).
 
 ### Configuração
 
@@ -83,7 +72,7 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 - O Discord guarda o executável em uma pasta com a versão (`app-x.y.z`); depois de uma atualização, fixe-o de novo.
 - Se a Cais for encerrada à força enquanto "Ocultar a barra de tarefas" está ativo, a barra do Windows pode continuar
   escondida (desative em Configurações do Windows → Personalização → Barra de tarefas).
-- O EarTrumpet depende do ícone dele estar habilitado na bandeja (ou de um atalho configurado, veja acima).
+- Trocar a saída padrão usa a interface `IPolicyConfig` do Windows, que não é documentada e pode mudar em versões futuras.
 
 ## Licença
 
