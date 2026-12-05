@@ -139,9 +139,11 @@ public partial class DockWindow : Window
             {
                 case ResultadoEarTrumpet.RodandoSemAtalho:
                     MessageBox.Show(
-                        "O EarTrumpet está rodando, mas ele não tem comando nem protocolo para abrir o flyout por fora.\n\n" +
-                        "Para a Cais abrir o flyout: defina um atalho em EarTrumpet > Configurações > \"Atalho do flyout\" " +
-                        "e informe o mesmo atalho em clique direito no volume > \"Configurar atalho do EarTrumpet…\".",
+                        "O EarTrumpet está rodando, mas a Cais não encontrou o ícone dele na bandeja do Windows.\n\n" +
+                        "Verifique se o ícone está habilitado em Configurações > Personalização > Barra de tarefas > " +
+                        "Outros ícones da bandeja do sistema. Como alternativa, defina um atalho em " +
+                        "EarTrumpet > Configurações > \"Atalho do flyout\" e informe o mesmo atalho em clique direito no " +
+                        "volume > \"Configurar atalho do EarTrumpet…\".",
                         "Cais — EarTrumpet", MessageBoxButton.OK, MessageBoxImage.Information);
                     break;
 

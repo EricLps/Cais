@@ -57,12 +57,12 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 ### Integração com o EarTrumpet
 
 O EarTrumpet **não tem protocolo URI nem argumento de linha de comando** para abrir o flyout (conferido no código-fonte:
-`App.xaml.cs`, `AppSettings.cs` e `Package.appxmanifest`); uma segunda instância apenas encerra. O flyout abre por um
-**atalho global**, que vem vazio por padrão. Por isso:
+`App.xaml.cs`, `AppSettings.cs` e `Package.appxmanifest`); uma segunda instância apenas encerra. Por isso, ao clicar no
+widget de volume, a Cais **invoca o ícone do EarTrumpet na bandeja do Windows** (Automação de UI), com o mesmo efeito de
+um clique nele. Se o ícone estiver nos ícones ocultos (`^`), a Cais abre essa área e o encontra.
 
-1. No EarTrumpet, defina um atalho para o flyout (Configurações).
-2. Na Cais: botão direito no volume → **Configurar atalho do EarTrumpet…** e informe o mesmo atalho (ex.: `Ctrl+Alt+E`).
-3. Clique no widget de volume: a Cais envia esse atalho.
+Plano B, caso o ícone não esteja disponível: no EarTrumpet, defina um atalho para o flyout (Configurações) e, na Cais,
+clique com o botão direito no volume → **Configurar atalho do EarTrumpet…** e informe o mesmo atalho (ex.: `Ctrl+Alt+E`).
 
 Se o EarTrumpet não estiver rodando, a Cais o inicia (procurando o app em `AppsFolder`, sem chutar o AUMID). Se não estiver
 instalado, oferece instalar com `winget install -e --id File-New-Project.EarTrumpet` e abre o mixer do Windows
@@ -83,7 +83,7 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 - O Discord guarda o executável em uma pasta com a versão (`app-x.y.z`); depois de uma atualização, fixe-o de novo.
 - Se a Cais for encerrada à força enquanto "Ocultar a barra de tarefas" está ativo, a barra do Windows pode continuar
   escondida (desative em Configurações do Windows → Personalização → Barra de tarefas).
-- O EarTrumpet só abre pelo atalho configurado (veja acima).
+- O EarTrumpet depende do ícone dele estar habilitado na bandeja (ou de um atalho configurado, veja acima).
 
 ## Licença
 

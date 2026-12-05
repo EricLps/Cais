@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows.Automation;
 using Cais.Models;
 using Cais.Native;
 
@@ -27,8 +28,9 @@ internal enum ResultadoEarTrumpet
 ///    RegisterHotKey) ou clicando no ícone da bandeja.
 ///  - Versão da Store: Package Identity Name "40459File-New-Project.EarTrumpet", Application Id "EarTrumpet".
 ///
-/// Por isso: se rodando, a Cais envia o atalho que o usuário informou nas configurações da Cais;
-/// se instalado e fechado, inicia o app pelo AppsFolder (sem chutar o AUMID).
+/// Por isso: se rodando, a Cais invoca o ícone dele na bandeja (Automação de UI, mesmo efeito de um clique);
+/// se isso falhar, envia o atalho que o usuário informou nas configurações da Cais. Se estiver instalado
+/// e fechado, inicia o app pelo AppsFolder (sem chutar o AUMID).
 /// </summary>
 internal static class EarTrumpetService
 {
@@ -51,10 +53,15 @@ internal static class EarTrumpetService
         {
             if (processo != null)
             {
+                // Melhor método: fazer o mesmo que um clique no ícone dele na bandeja.
+                if (await Task.Run(InvocarIconeDaBandeja))
+                    return ResultadoEarTrumpet.FlyoutAcionado;
+
+                // Plano B: o atalho do flyout que o usuário informou nas configurações da Cais.
                 if (!string.IsNullOrWhiteSpace(config.AtalhoEarTrumpet) && AtalhoTeclado.Enviar(config.AtalhoEarTrumpet))
                     return ResultadoEarTrumpet.FlyoutAcionado;
 
-                // Sem atalho: se ele tiver alguma janela visível (Configurações/Mixer), traz pra frente.
+                // Sem ícone na bandeja e sem atalho: se ele tiver alguma janela visível, traz pra frente.
                 processo.Refresh();
                 var janela = processo.MainWindowHandle;
                 if (janela != IntPtr.Zero && NativeMethods.IsWindowVisible(janela))
@@ -82,6 +89,69 @@ internal static class EarTrumpetService
     public static void AbrirMixerDoWindows()
     {
         Process.Start(new ProcessStartInfo("ms-settings:apps-volume") { UseShellExecute = true });
+    }
+
+    // ---------- ícone da bandeja (Automação de UI) ----------
+
+    /// <summary>
+    /// Invoca o botão do EarTrumpet na área de notificação da barra de tarefas, com o mesmo efeito de um clique.
+    /// Procura primeiro na bandeja visível e, se ele estiver escondido, abre os ícones ocultos.
+    /// </summary>
+    private static bool InvocarIconeDaBandeja()
+    {
+        try
+        {
+            var raiz = AutomationElement.RootElement;
+            var bandeja = raiz.FindFirst(TreeScope.Children,
+                new PropertyCondition(AutomationElement.ClassNameProperty, "Shell_TrayWnd"));
+            if (bandeja == null) return false;
+
+            var botao = ProcurarBotao(bandeja);
+            if (botao != null)
+                return Invocar(botao);
+
+            // Escondido no "^" (ícones ocultos): abre o estouro da bandeja e procura lá.
+            var seta = bandeja.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "SystemTrayIcon"),
+                new PropertyCondition(AutomationElement.ClassNameProperty, "SystemTray.NormalButton")));
+            if (seta == null || !Invocar(seta)) return false;
+
+            for (int tentativa = 0; tentativa < 8; tentativa++)
+            {
+                Thread.Sleep(120);
+                var estouro = raiz.FindFirst(TreeScope.Children,
+                    new PropertyCondition(AutomationElement.ClassNameProperty, "TopLevelWindowForOverflowXamlIsland"));
+                var escondido = estouro != null ? ProcurarBotao(estouro) : null;
+                if (escondido != null)
+                    return Invocar(escondido);
+            }
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao invocar o ícone do EarTrumpet na bandeja", ex);
+            return false;
+        }
+    }
+
+    private static AutomationElement? ProcurarBotao(AutomationElement area)
+    {
+        foreach (AutomationElement botao in area.FindAll(TreeScope.Descendants,
+                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
+        {
+            // O nome do botão é a dica do ícone: "EarTrumpet: 24% - <dispositivo>".
+            if (botao.Current.Name.StartsWith(NomeNoShell, StringComparison.OrdinalIgnoreCase))
+                return botao;
+        }
+        return null;
+    }
+
+    private static bool Invocar(AutomationElement elemento)
+    {
+        if (!elemento.TryGetCurrentPattern(InvokePattern.Pattern, out var padrao))
+            return false;
+        ((InvokePattern)padrao).Invoke();
+        return true;
     }
 
     // ---------- descoberta pelo AppsFolder ----------
