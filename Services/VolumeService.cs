@@ -5,6 +5,9 @@ using Cais.Native;
 
 namespace Cais.Services;
 
+/// <summary>Um dispositivo de saída de áudio ativo.</summary>
+internal sealed record DispositivoSaida(string Id, string Nome, bool Padrao);
+
 /// <summary>Um app com áudio: agrupa todas as sessões do mesmo executável e controla volume e mudo juntas.</summary>
 internal sealed class AppAudio
 {
@@ -139,6 +142,70 @@ internal sealed class VolumeService : IDisposable
         if (_volume == null) return;
         if (_volume.GetMasterVolumeLevelScalar(out float nivel) == 0) Nivel = nivel;
         if (_volume.GetMute(out bool mudo) == 0) Mudo = mudo;
+    }
+
+    /// <summary>Dispositivos de saída ativos (alto-falantes, fones, HDMI...), com o padrão marcado.</summary>
+    public List<DispositivoSaida> ListarDispositivosSaida()
+    {
+        var lista = new List<DispositivoSaida>();
+        if (_enumerador == null) return lista;
+
+        try
+        {
+            string? idPadrao = null;
+            if (_dispositivo != null && _dispositivo.GetId(out var id) == 0) idPadrao = id;
+
+            if (_enumerador.EnumAudioEndpoints(EDataFlow.eRender, CoreAudioIds.DEVICE_STATE_ACTIVE, out var colecao) != 0)
+                return lista;
+
+            colecao.GetCount(out uint total);
+            for (uint i = 0; i < total; i++)
+            {
+                if (colecao.Item(i, out var dispositivo) != 0) continue;
+                try
+                {
+                    if (dispositivo.GetId(out var idDispositivo) != 0) continue;
+                    var nome = LerNomeDispositivo(dispositivo);
+                    lista.Add(new DispositivoSaida(idDispositivo, string.IsNullOrEmpty(nome) ? idDispositivo : nome,
+                        idDispositivo == idPadrao));
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(dispositivo);
+                }
+            }
+            Marshal.ReleaseComObject(colecao);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao listar os dispositivos de saída", ex);
+        }
+        return lista;
+    }
+
+    /// <summary>Define o dispositivo de saída padrão do Windows (console, multimídia e comunicações).</summary>
+    public bool DefinirDispositivoPadrao(string idDispositivo)
+    {
+        try
+        {
+            var politica = (IPolicyConfig)new PolicyConfigClient();
+            try
+            {
+                int hr = 0;
+                foreach (var funcao in new[] { ERole.eConsole, ERole.eMultimedia, ERole.eCommunications })
+                    hr |= politica.SetDefaultEndpoint(idDispositivo, funcao);
+                return hr == 0;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(politica);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao trocar o dispositivo de saída padrão", ex);
+            return false;
+        }
     }
 
     private static string LerNomeDispositivo(IMMDevice dispositivo)
