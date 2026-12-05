@@ -10,11 +10,6 @@ namespace Cais;
 // Menus de contexto: no ícone e na barra.
 public partial class DockWindow
 {
-    private static readonly (string Nome, int Tamanho)[] Tamanhos =
-    {
-        ("Pequeno", 44), ("Médio", 56), ("Grande", 68), ("Extra grande", 80)
-    };
-
     private void IniciarMenus()
     {
         var menuBarra = new ContextMenu();
@@ -92,69 +87,9 @@ public partial class DockWindow
     {
         menu.Items.Clear();
 
-        var opcoes = new MenuItem { Header = "Configurações…" };
-        opcoes.Click += (_, _) => AbrirOpcoes();
-        menu.Items.Add(opcoes);
-        menu.Items.Add(new Separator());
-
-        var ampliacao = new MenuItem { Header = "Ampliação dos ícones", IsCheckable = true, IsChecked = Config.Ampliacao };
-        ampliacao.Click += (_, _) =>
-        {
-            Config.Ampliacao = ampliacao.IsChecked;
-            AplicarAparencia();
-            _configService.Salvar();
-        };
-        menu.Items.Add(ampliacao);
-
-        var tamanhos = new MenuItem { Header = "Tamanho dos ícones" };
-        foreach (var (nome, tamanho) in Tamanhos)
-        {
-            var item = new MenuItem { Header = $"{nome} ({tamanho})", IsChecked = Config.TamanhoIcone == tamanho };
-            item.Click += (_, _) =>
-            {
-                Config.TamanhoIcone = tamanho;
-                _configService.Salvar();
-                Atualizar();
-            };
-            tamanhos.Items.Add(item);
-        }
-        menu.Items.Add(tamanhos);
-        menu.Items.Add(new Separator());
-
-        var ocultarBarra = new MenuItem
-        {
-            Header = "Ocultar a barra de tarefas do Windows", IsCheckable = true, IsChecked = Config.OcultarBarraTarefas
-        };
-        ocultarBarra.Click += (_, _) =>
-        {
-            Config.OcultarBarraTarefas = ocultarBarra.IsChecked;
-            BarraTarefaService.OcultarAutomaticamente(Config.OcultarBarraTarefas);
-            _configService.Salvar();
-        };
-        menu.Items.Add(ocultarBarra);
-
-        var iniciar = new MenuItem { Header = "Iniciar com o Windows", IsCheckable = true, IsChecked = InicioAutomaticoService.Ativo };
-        iniciar.Click += (_, _) =>
-        {
-            try
-            {
-                InicioAutomaticoService.Definir(iniciar.IsChecked);
-            }
-            catch (Exception ex)
-            {
-                Log.Erro("Falha ao alterar início automático", ex);
-            }
-        };
-        menu.Items.Add(iniciar);
-        menu.Items.Add(new Separator());
-
-        var cidade = new MenuItem { Header = "Configurar cidade do clima…" };
-        cidade.Click += async (_, _) => await ConfigurarCidadeAsync();
-        menu.Items.Add(cidade);
-
-        var pasta = new MenuItem { Header = "Abrir pasta de configurações" };
-        pasta.Click += (_, _) => AbrirPastaDeConfiguracoes();
-        menu.Items.Add(pasta);
+        var configuracoes = new MenuItem { Header = "Configurações…" };
+        configuracoes.Click += (_, _) => AbrirOpcoes();
+        menu.Items.Add(configuracoes);
         menu.Items.Add(new Separator());
 
         var sair = new MenuItem { Header = "Sair" };

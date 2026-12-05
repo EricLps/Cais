@@ -46,8 +46,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 - **Ícones:** `IShellItemImageFactory` em 256 px, convertidos com `GetDIBits` (preserva a transparência).
 - **Tela cheia:** a dock some quando o app em primeiro plano está em tela cheia (jogos, vídeo).
 - **Ampliação no hover** (estilo macOS, com mola), desligada por padrão; a barra pode crescer junto com o zoom.
-- **Menus de contexto** no ícone (abrir, manter/remover, mostrar no Explorador, fechar janelas) e na barra
-  (ampliação, tamanho, ocultar a barra de tarefas do Windows, iniciar com o Windows, cidade do clima, pasta de configurações).
+- **Menus de contexto** no ícone (abrir, manter/remover, mostrar no Explorador, fechar janelas) e na barra (**Configurações…** e **Sair**).
 - **Clima:** [Open-Meteo](https://open-meteo.com/) (gratuita, sem chave), atualiza a cada 30 min, com cache offline.
 - **Relógio:** hora com segundos e data em pt-BR.
 - **Volume:** Core Audio (`IAudioEndpointVolume`), atualizado em tempo real. Rolar muda o volume e o clique do meio silencia.
