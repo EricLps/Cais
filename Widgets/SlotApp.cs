@@ -31,6 +31,10 @@ internal sealed class SlotApp : Grid
     /// <summary>Animação de pulo (só o ícone sobe e desce).</summary>
     public TranslateTransform Pulo { get; } = new();
 
+    /// <summary>Escala de entrada/saída do ícone (cresce ao entrar na dock e encolhe ao sair).</summary>
+    private readonly ScaleTransform _aparecer = new(1, 1);
+    private bool _estadoInicializado;
+
     /// <summary>Escala e deslocamento usados pela ampliação estilo macOS.</summary>
     public ScaleTransform Escala { get; } = new(1, 1);
     public TranslateTransform Deslocamento { get; } = new();
@@ -55,7 +59,11 @@ internal sealed class SlotApp : Grid
         _areaIcone.Children.Add(_placeholder);
         _areaIcone.Children.Add(_letra);
         _areaIcone.Children.Add(_imagem);
-        _areaIcone.RenderTransform = Pulo;
+        var grupoIcone = new TransformGroup();
+        grupoIcone.Children.Add(_aparecer);
+        grupoIcone.Children.Add(Pulo);
+        _areaIcone.RenderTransform = grupoIcone;
+        _areaIcone.RenderTransformOrigin = new Point(0.5, 1.0);
         SetRow(_areaIcone, 0);
         Children.Add(_areaIcone);
 
@@ -125,15 +133,71 @@ internal sealed class SlotApp : Grid
         AtualizarEstado();
     }
 
-    /// <summary>Atualiza o destaque e o indicador conforme o estado atual da entrada.</summary>
+    /// <summary>Atualiza o destaque e o indicador conforme o estado atual da entrada (com um fade curto).</summary>
     public void AtualizarEstado()
     {
         bool primeiroPlano = Entrada.EmPrimeiroPlano;
         bool aberto = Entrada.Aberto;
+        bool animar = _estadoInicializado;
+        _estadoInicializado = true;
 
-        _destaque.Visibility = primeiroPlano ? Visibility.Visible : Visibility.Hidden;
-        _barra.Visibility = primeiroPlano ? Visibility.Visible : Visibility.Hidden;
-        _ponto.Visibility = aberto && !primeiroPlano ? Visibility.Visible : Visibility.Hidden;
+        Fade(_destaque, primeiroPlano, animar);
+        Fade(_barra, primeiroPlano, animar);
+        Fade(_ponto, aberto && !primeiroPlano, animar);
+    }
+
+    private static void Fade(UIElement elemento, bool visivel, bool animar)
+    {
+        double alvo = visivel ? 1 : 0;
+        elemento.Visibility = Visibility.Visible;
+        if (!animar)
+        {
+            elemento.Opacity = alvo;
+            return;
+        }
+        double atual = elemento.Opacity;
+        if (atual == alvo) return;
+        elemento.Opacity = alvo; // valor final; a animação só cuida do caminho
+        elemento.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(atual, alvo, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            });
+    }
+
+    /// <summary>O ícone abre espaço na dock e cresce, em vez de aparecer de uma vez.</summary>
+    public void AnimarEntrada()
+    {
+        double largura = Width;
+        var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duracao = TimeSpan.FromMilliseconds(260);
+
+        BeginAnimation(WidthProperty, new DoubleAnimation(0, largura, duracao) { EasingFunction = suave, FillBehavior = FillBehavior.Stop });
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { FillBehavior = FillBehavior.Stop });
+        var crescer = new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(320))
+        {
+            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 },
+            FillBehavior = FillBehavior.Stop
+        };
+        _aparecer.BeginAnimation(ScaleTransform.ScaleXProperty, crescer);
+        _aparecer.BeginAnimation(ScaleTransform.ScaleYProperty, crescer);
+    }
+
+    /// <summary>O ícone encolhe e some, e os vizinhos fecham o espaço; ao terminar chama <paramref name="aoTerminar"/>.</summary>
+    public void AnimarSaida(Action aoTerminar)
+    {
+        IsHitTestVisible = false;
+        var duracao = TimeSpan.FromMilliseconds(220);
+        var suave = new CubicEase { EasingMode = EasingMode.EaseIn };
+
+        var largura = new DoubleAnimation(ActualWidth, 0, duracao) { EasingFunction = suave };
+        largura.Completed += (_, _) => aoTerminar();
+        BeginAnimation(WidthProperty, largura);
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180)));
+        var encolher = new DoubleAnimation(0.4, duracao) { EasingFunction = suave };
+        _aparecer.BeginAnimation(ScaleTransform.ScaleXProperty, encolher);
+        _aparecer.BeginAnimation(ScaleTransform.ScaleYProperty, encolher);
     }
 
     /// <summary>Animação de "pulo" (usada ao abrir um app).</summary>

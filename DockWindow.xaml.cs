@@ -30,6 +30,8 @@ public partial class DockWindow : Window
     private string _assinaturaEstrutura = "";
     private IntPtr _hwnd;
     private bool _emTelaCheia;
+    private bool _primeiraMontagemFeita;
+    private readonly HashSet<SlotApp> _saindo = new();
 
     private ClimaService? _clima;
     private VolumeService? _volume;
@@ -228,15 +230,17 @@ public partial class DockWindow : Window
 
     // ---------- construção da UI ----------
 
-    /// <summary>Refaz os filhos do painel quando a lista de apps (ou o tamanho) muda.</summary>
+    /// <summary>
+    /// Atualiza os filhos do painel quando a lista de apps (ou o tamanho) muda. Quem chega cresce no lugar
+    /// e quem sai encolhe antes de ser removido; os demais deslizam para fechar ou abrir o espaço.
+    /// </summary>
     private void SincronizarSlots()
     {
         var destaque = CorDeDestaque();
         int tamanho = Config.TamanhoIcone;
+        var desejados = new List<UIElement>();
         var chavesVivas = new HashSet<string>();
-
-        PainelApps.Children.Clear();
-        AplicarTamanhoAosWidgets();
+        var novos = new List<SlotApp>();
 
         void Adicionar(EntradaDock entrada)
         {
@@ -250,13 +254,16 @@ public partial class DockWindow : Window
                 slot.PreviewMouseMove += AoMoverSlot;
                 PrepararMenuDoSlot(slot);
                 _slots[entrada.Chave] = slot;
+                novos.Add(slot);
             }
 
             var caminhoIcone = entrada.CaminhoIcone ?? entrada.AlvoParaAbrir;
             var icone = caminhoIcone != null ? IconeService.Obter(caminhoIcone) : null;
             slot.Atualizar(entrada, tamanho, icone, destaque);
-            PainelApps.Children.Add(slot);
+            desejados.Add(slot);
         }
+
+        AplicarTamanhoAosWidgets();
 
         foreach (var entrada in _fixados)
             Adicionar(entrada);
@@ -267,14 +274,61 @@ public partial class DockWindow : Window
             double altura = tamanho * 0.8;
             _separador.Height = altura;
             _separador.Margin = new Thickness(6, 6 + (tamanho + 12 - altura) / 2, 6, 0);
-            PainelApps.Children.Add(_separador);
+            desejados.Add(_separador);
         }
 
         foreach (var entrada in _abertos)
             Adicionar(entrada);
 
-        foreach (var chave in _slots.Keys.Where(k => !chavesVivas.Contains(k)).ToList())
+        // Quem saiu continua no painel só até terminar de encolher, na posição onde estava.
+        var saindo = _slots.Where(par => !chavesVivas.Contains(par.Key)).ToList();
+        foreach (var (chave, slot) in saindo)
+        {
             _slots.Remove(chave);
+            int indiceAntigo = PainelApps.Children.IndexOf(slot);
+            int posicao = 0;
+            for (int i = indiceAntigo - 1; i >= 0; i--)
+            {
+                int existente = desejados.IndexOf(PainelApps.Children[i]);
+                if (existente >= 0) { posicao = existente + 1; break; }
+            }
+            // Vários saindo juntos mantêm a ordem relativa.
+            while (posicao < desejados.Count && desejados[posicao] is SlotApp s2 && _saindo.Contains(s2)) posicao++;
+            desejados.Insert(Math.Min(posicao, desejados.Count), slot);
+            _saindo.Add(slot);
+            var alvo = slot;
+            slot.AnimarSaida(() =>
+            {
+                _saindo.Remove(alvo);
+                PainelApps.Children.Remove(alvo);
+            });
+        }
+
+        // Quem ainda está encolhendo de uma sincronização anterior continua no lugar.
+        foreach (var slot in _saindo.Where(x => !desejados.Contains(x)))
+        {
+            int indiceAntigo = PainelApps.Children.IndexOf(slot);
+            desejados.Insert(Math.Min(Math.Max(indiceAntigo, 0), desejados.Count), slot);
+        }
+
+        // Só mexe nos filhos se a sequência mudou.
+        bool igual = PainelApps.Children.Count == desejados.Count;
+        for (int i = 0; igual && i < desejados.Count; i++)
+            igual = ReferenceEquals(PainelApps.Children[i], desejados[i]);
+        if (!igual)
+        {
+            PainelApps.Children.Clear();
+            foreach (var elemento in desejados)
+                PainelApps.Children.Add(elemento);
+        }
+
+        // A primeira montagem (ao abrir a Cais) aparece de uma vez; depois, cada novo item anima.
+        if (_primeiraMontagemFeita)
+        {
+            foreach (var slot in novos)
+                slot.AnimarEntrada();
+        }
+        _primeiraMontagemFeita = true;
     }
 
     // ---------- cliques ----------
