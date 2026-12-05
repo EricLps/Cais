@@ -5,6 +5,31 @@ using Cais.Native;
 
 namespace Cais.Services;
 
+/// <summary>Um app com áudio: agrupa todas as sessões do mesmo executável e controla volume e mudo juntas.</summary>
+internal sealed class AppAudio
+{
+    public required string Nome { get; init; }
+    public required string? Exe { get; init; }
+    public required bool Tocando { get; init; }
+    public required float Nivel { get; init; }
+    public required bool Mudo { get; init; }
+    internal required List<ISimpleAudioVolume> Controles { get; init; }
+
+    public void DefinirNivel(float nivel)
+    {
+        var contexto = Guid.Empty;
+        foreach (var controle in Controles)
+            controle.SetMasterVolume(Math.Clamp(nivel, 0f, 1f), ref contexto);
+    }
+
+    public void DefinirMudo(bool mudo)
+    {
+        var contexto = Guid.Empty;
+        foreach (var controle in Controles)
+            controle.SetMute(mudo, ref contexto);
+    }
+}
+
 /// <summary>Uma sessão de áudio (um app tocando som) com controle de volume próprio.</summary>
 internal sealed class SessaoAudio
 {
@@ -37,6 +62,9 @@ internal sealed class VolumeService : IDisposable
     public float Nivel { get; private set; }
     public bool Mudo { get; private set; }
     public bool Disponivel => _volume != null;
+
+    /// <summary>Nome amigável do dispositivo de saída padrão (ex.: "Alto-falantes (Realtek)").</summary>
+    public string NomeDispositivo { get; private set; } = "";
 
     /// <summary>Disparado na thread de UI sempre que o volume ou o mudo mudam.</summary>
     public event Action? Mudou;
@@ -80,6 +108,7 @@ internal sealed class VolumeService : IDisposable
             _volume = (IAudioEndpointVolume)objeto;
             _volume.RegisterControlChangeNotify(_callbackVolume);
             LerEstado();
+            NomeDispositivo = LerNomeDispositivo(dispositivo);
         }
         catch (Exception ex)
         {
@@ -112,6 +141,36 @@ internal sealed class VolumeService : IDisposable
         if (_volume.GetMute(out bool mudo) == 0) Mudo = mudo;
     }
 
+    private static string LerNomeDispositivo(IMMDevice dispositivo)
+    {
+        try
+        {
+            if (dispositivo.OpenPropertyStore(0, out var loja) != 0) return "";
+            try
+            {
+                var chave = new PROPERTYKEY { fmtid = CoreAudioIds.FormatoNomeAmigavel, pid = CoreAudioIds.PidNomeAmigavel };
+                if (loja.GetValue(ref chave, out var valor) != 0) return "";
+                try
+                {
+                    return valor.vt == 31 /* VT_LPWSTR */ ? Marshal.PtrToStringUni(valor.ponteiro) ?? "" : "";
+                }
+                finally
+                {
+                    NativeMethods.PropVariantClear(ref valor);
+                }
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(loja);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao ler o nome do dispositivo de áudio", ex);
+            return "";
+        }
+    }
+
     // ---------- controle ----------
 
     public void DefinirNivel(float nivel)
@@ -129,6 +188,59 @@ internal sealed class VolumeService : IDisposable
     }
 
     public void AlternarMudo() => DefinirMudo(!Mudo);
+
+    /// <summary>
+    /// Apps com sessão de áudio (tocando ou não), agrupados por executável, com os que estão tocando primeiro.
+    /// </summary>
+    public List<AppAudio> ListarApps()
+    {
+        var porExe = new Dictionary<string, (string Nome, string? Exe, bool Tocando, List<ISimpleAudioVolume> Controles)>(StringComparer.OrdinalIgnoreCase);
+        if (_dispositivo == null) return new List<AppAudio>();
+
+        try
+        {
+            var iid = CoreAudioIds.IidAudioSessionManager2;
+            if (_dispositivo.Activate(ref iid, CoreAudioIds.CLSCTX_ALL, IntPtr.Zero, out var objeto) != 0)
+                return new List<AppAudio>();
+
+            var gerenciador = (IAudioSessionManager2)objeto;
+            if (gerenciador.GetSessionEnumerator(out var sessoes) != 0)
+                return new List<AppAudio>();
+
+            sessoes.GetCount(out int total);
+            for (int i = 0; i < total; i++)
+            {
+                if (sessoes.GetSession(i, out var sessao) != 0) continue;
+                if (sessao.GetState(out int estado) != 0 || estado == 2) continue; // 2 = expirada
+                if (sessao.IsSystemSoundsSession() == 0) continue;
+                sessao.GetProcessId(out uint pid);
+                if (pid == 0) continue;
+
+                var exe = JanelasService.ConsultarExe(pid);
+                var chave = exe ?? $"pid:{pid}";
+                if (!porExe.TryGetValue(chave, out var grupo))
+                {
+                    var nome = exe != null ? ResolvedorFixados.NomeDoExe(exe) : NomeDoProcesso(pid);
+                    grupo = (nome, exe, false, new List<ISimpleAudioVolume>());
+                }
+                grupo.Controles.Add((ISimpleAudioVolume)sessao);
+                porExe[chave] = (grupo.Nome, grupo.Exe, grupo.Tocando || estado == 1, grupo.Controles);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao listar os apps com áudio", ex);
+        }
+
+        var apps = new List<AppAudio>();
+        foreach (var (nome, exe, tocando, controles) in porExe.Values)
+        {
+            controles[0].GetMasterVolume(out float nivel);
+            controles[0].GetMute(out bool mudo);
+            apps.Add(new AppAudio { Nome = nome, Exe = exe, Tocando = tocando, Nivel = nivel, Mudo = mudo, Controles = controles });
+        }
+        return apps.OrderByDescending(a => a.Tocando).ThenBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
 
     /// <summary>Apps que estão tocando áudio agora (sessões ativas), com volume individual.</summary>
     public List<SessaoAudio> ListarSessoesAtivas()

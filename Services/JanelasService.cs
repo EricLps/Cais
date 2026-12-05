@@ -119,7 +119,8 @@ internal sealed class JanelasService
         return caminho;
     }
 
-    private static string? ConsultarExe(uint pid)
+    /// <summary>Caminho do .exe de um processo (ou nulo se não houver acesso).</summary>
+    internal static string? ConsultarExe(uint pid)
     {
         IntPtr processo = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (processo == IntPtr.Zero) return null;

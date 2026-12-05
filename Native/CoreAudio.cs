@@ -12,6 +12,25 @@ internal struct PROPERTYKEY
     public uint pid;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+internal struct PROPVARIANT
+{
+    public ushort vt;
+    public ushort reservado1, reservado2, reservado3;
+    public IntPtr ponteiro;
+    public IntPtr ponteiro2;
+}
+
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IPropertyStore
+{
+    [PreserveSig] int GetCount(out uint count);
+    [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
+    [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
+    [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT value);
+    [PreserveSig] int Commit();
+}
+
 internal enum EDataFlow { eRender = 0, eCapture = 1, eAll = 2 }
 internal enum ERole { eConsole = 0, eMultimedia = 1, eCommunications = 2 }
 
@@ -29,7 +48,7 @@ internal interface IMMDeviceEnumerator
 internal interface IMMDevice
 {
     [PreserveSig] int Activate(ref Guid iid, uint clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object interfacePointer);
-    [PreserveSig] int OpenPropertyStore(uint access, out IntPtr properties);
+    [PreserveSig] int OpenPropertyStore(uint access, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore properties);
     [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
     [PreserveSig] int GetState(out uint state);
 }
@@ -144,4 +163,8 @@ internal static class CoreAudioIds
     public static readonly Guid IidAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
     public static readonly Guid IidAudioSessionManager2 = new("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
     public const uint CLSCTX_ALL = 0x17;
+
+    /// <summary>PKEY_Device_FriendlyName</summary>
+    public static readonly Guid FormatoNomeAmigavel = new("A45C254E-DF1C-4EFD-8020-67D146A850E0");
+    public const uint PidNomeAmigavel = 14;
 }

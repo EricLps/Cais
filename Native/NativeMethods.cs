@@ -256,6 +256,10 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref int size);
 
+    // ---- ole32 ----
+    [DllImport("ole32.dll")]
+    public static extern int PropVariantClear(ref PROPVARIANT valor);
+
     // ---- gdi32 ----
     [DllImport("gdi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
