@@ -45,7 +45,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
   Apps da Store são identificados pela janela filha do `ApplicationFrameHost`.
 - **Ícones:** `IShellItemImageFactory` em 256 px, convertidos com `GetDIBits` (preserva a transparência).
 - **Tela cheia:** a dock some quando o app em primeiro plano está em tela cheia (jogos, vídeo).
-- **Ampliação no hover** (estilo macOS, curva de cosseno), desligada por padrão.
+- **Ampliação no hover** (estilo macOS, com mola), desligada por padrão; a barra pode crescer junto com o zoom.
 - **Menus de contexto** no ícone (abrir, manter/remover, mostrar no Explorador, fechar janelas) e na barra
   (ampliação, tamanho, ocultar a barra de tarefas do Windows, iniciar com o Windows, cidade do clima, pasta de configurações).
 - **Clima:** [Open-Meteo](https://open-meteo.com/) (gratuita, sem chave), atualiza a cada 30 min, com cache offline.
@@ -56,6 +56,12 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
   - **Botão direito:** lista as saídas de áudio (a atual vem marcada; clicar em outra a torna o padrão), **Mais configurações**
     (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
+
+### Opções e aparência
+
+Botão direito na barra → **Opções e aparência…** (ou botão direito no volume → **Configurações**). As mudanças valem na hora:
+tamanho dos ícones, zoom (força, alcance, balanço, barra que cresce junto), opacidade do fundo, cantos arredondados e
+animações de entrada e saída dos ícones.
 
 ### Configuração
 
