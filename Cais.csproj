@@ -15,7 +15,15 @@
     <Description>Dock estilo macOS para Windows</Description>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Memória: sem GC em segundo plano (menos uma thread), sem PGO e com o GC mais econômico -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- O SDK do WPF não inclui estes namespaces nos usings implícitos -->
