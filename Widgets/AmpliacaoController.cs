@@ -11,7 +11,7 @@ namespace Cais.Widgets;
 /// </summary>
 internal sealed class AmpliacaoController
 {
-    private const double EscalaMaxima = 1.65;
+    public const double EscalaMaxima = 1.65;
     private const double AlcanceEmSlots = 2.6;
 
     private readonly Panel _painel;
@@ -26,6 +26,9 @@ internal sealed class AmpliacaoController
     private bool _rodando;
     private bool _ativa;
     private TimeSpan _ultimoQuadro;
+
+    /// <summary>Quanto a barra precisa crescer para cima (em px) para acompanhar o ícone mais ampliado.</summary>
+    public event Action<double>? AlturaExtraMudou;
 
     public AmpliacaoController(Panel painel) => _painel = painel;
 
@@ -91,6 +94,7 @@ internal sealed class AmpliacaoController
             }
         }
         bool estavel = true;
+        double alturaExtra = 0;
         double totalExtra = 0;
         var itens = new List<(UIElement Elemento, double Escala, double Extra)>();
 
@@ -138,6 +142,7 @@ internal sealed class AmpliacaoController
                 slot.Escala.ScaleX = escala;
                 slot.Escala.ScaleY = escala;
                 slot.Deslocamento.X = deslocamento;
+                alturaExtra = Math.Max(alturaExtra, (escala - 1) * slot.ActualHeight);
                 // A dica sobe junto com o ícone ampliado, para não ficar por cima dele.
                 ToolTipService.SetVerticalOffset(slot, -6 - (slot.Tamanho + 12) * (escala - 1));
             }
@@ -149,6 +154,8 @@ internal sealed class AmpliacaoController
                 t.X = deslocamento;
             }
         }
+
+        AlturaExtraMudou?.Invoke(alturaExtra);
 
         // Assentou no alvo: desliga o loop (volta a ligar no próximo movimento do mouse).
         if (estavel)

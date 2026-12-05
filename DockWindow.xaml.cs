@@ -49,6 +49,8 @@ public partial class DockWindow : Window
         _ampliacao = new AmpliacaoController(PainelApps);
         PainelApps.MouseMove += (_, e) => _ampliacao.MouseMoveu(e.GetPosition(PainelApps).X);
         PainelApps.MouseLeave += (_, _) => _ampliacao.MouseSaiu();
+        // A barra sobe junto com o ícone ampliado: o conteúdo fica preso embaixo e o topo cresce.
+        _ampliacao.AlturaExtraMudou += extra => Barra.Padding = new Thickness(10, 8 + extra, 10, 8);
         IniciarArrastar();
         IniciarMenus();
 
@@ -86,6 +88,7 @@ public partial class DockWindow : Window
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
         _ampliacao.Ativa = Config.Ampliacao;
+        ReservarAlturaDaAmpliacao();
         if (Config.OcultarBarraTarefas)
             BarraTarefaService.OcultarAutomaticamente(true);
         CriarWidgets();
@@ -146,6 +149,28 @@ public partial class DockWindow : Window
             Right = (int)(topoEsquerdo.X + _widgetVolume.ActualWidth * dpi.DpiScaleX),
             Bottom = (int)(topoEsquerdo.Y + _widgetVolume.ActualHeight * dpi.DpiScaleY)
         };
+    }
+
+    /// <summary>
+    /// Com a ampliação ligada, reserva na janela o espaço em que a barra vai crescer, para a janela
+    /// não mudar de tamanho a cada quadro da animação.
+    /// </summary>
+    private void ReservarAlturaDaAmpliacao()
+    {
+        if (!Config.Ampliacao)
+        {
+            Raiz.MinHeight = 0;
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            double alturaSlot = Config.TamanhoIcone + 22;
+            double extraMaximo = (AmpliacaoController.EscalaMaxima - 1) * alturaSlot;
+            double natural = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
+            // conteúdo + padding (8+8) + borda (2) + margem de baixo (8)
+            Raiz.MinHeight = natural + 18 + 8 + extraMaximo;
+        });
     }
 
     // ---------- posicionamento ----------
@@ -329,6 +354,7 @@ public partial class DockWindow : Window
                 slot.AnimarEntrada();
         }
         _primeiraMontagemFeita = true;
+        ReservarAlturaDaAmpliacao();
     }
 
     // ---------- cliques ----------
