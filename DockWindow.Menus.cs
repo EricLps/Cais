@@ -18,7 +18,6 @@ public partial class DockWindow
     private void IniciarMenus()
     {
         var menuBarra = new ContextMenu();
-        menuBarra.Opened += (_, _) => { };
         Barra.ContextMenu = menuBarra;
         Barra.ContextMenuOpening += (_, _) => MontarMenuBarra(menuBarra);
     }
