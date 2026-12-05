@@ -13,7 +13,8 @@ internal static class IconeService
 {
     private const uint SIIGBF_BIGGERSIZEOK = 0x1;
     private const uint SIIGBF_ICONONLY = 0x4;
-    private const int TamanhoPx = 256;
+    // 128 px cobre o ícone máximo (tamanho + ampliação) mesmo em telas de 150%; 256 px custava 4x mais memória.
+    private const int TamanhoPx = 128;
 
     private static readonly Dictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static Guid _iidImageFactory = new("BCC18B79-BA16-442F-80C4-8A59C30C463B");
