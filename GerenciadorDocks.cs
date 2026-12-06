@@ -41,6 +41,7 @@ internal sealed class GerenciadorDocks
     public void Iniciar()
     {
         if (Config.OcultarBarraTarefas)
+            BarraTarefaService.DefinirModoInvisivel(Config.Subicones.Contains("bandeja", StringComparer.OrdinalIgnoreCase));
             BarraTarefaService.Substituir(true);
 
         SincronizarMonitores();
@@ -109,6 +110,7 @@ internal sealed class GerenciadorDocks
     /// <summary>Reaplica aparência, visibilidade e monitores em todas as barras.</summary>
     public void AplicarTodas()
     {
+        BarraTarefaService.DefinirModoInvisivel(Config.Subicones.Contains("bandeja", StringComparer.OrdinalIgnoreCase));
         SincronizarMonitores();
         foreach (var dock in _docks)
             dock.AplicarAparencia();

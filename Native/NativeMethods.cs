@@ -90,6 +90,8 @@ internal static class NativeMethods
     public const int GWL_EXSTYLE = -20;
     public const long WS_MAXIMIZE = 0x01000000L;
     public const long WS_EX_TOOLWINDOW = 0x00000080L;
+    public const long WS_EX_LAYERED = 0x00080000L;
+    public const uint LWA_ALPHA = 0x2;
     public const long WS_EX_APPWINDOW = 0x00040000L;
     public const long WS_EX_NOACTIVATE = 0x08000000L;
     public const long WS_EX_TOPMOST = 0x00000008L;
@@ -161,6 +163,9 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetLayeredWindowAttributes(IntPtr hWnd, uint crKey, byte alpha, uint flags);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
