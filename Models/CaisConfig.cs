@@ -31,6 +31,8 @@ internal sealed class CaisConfig
 
     // ---- exibição ----
     public ModoVisibilidade Visibilidade { get; set; } = ModoVisibilidade.Sempre;
+    /// <summary>Janelas maximizadas param acima da barra (só vale com a barra do Windows oculta e a Cais sempre visível).</summary>
+    public bool ReservarEspaco { get; set; } = false;
 
     // ---- widgets ----
     public bool MostrarClima { get; set; } = true;
