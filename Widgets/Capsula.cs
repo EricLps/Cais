@@ -24,6 +24,7 @@ internal class Capsula : Border
         TextElement.SetFontFamily(this, Fonte);
         TextElement.SetForeground(this, TextoPrincipal);
         SnapsToDevicePixels = true;
+        ClipToBounds = true; // nada do conteúdo pode vazar para fora da cápsula
     }
 
     /// <summary>Mantém a cápsula na mesma altura da área dos ícones.</summary>
