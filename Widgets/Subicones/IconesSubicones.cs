@@ -48,15 +48,12 @@ internal static class IconesSubicones
     public static FrameworkElement Grade(double tamanho)
     {
         var tela = Tela();
-        foreach (var (x, y) in new[] { (4, 4), (13, 4), (4, 13), (13, 13) })
+        foreach (var (x, y) in new[] { (4, 4), (14, 4), (4, 14), (14, 14) })
         {
             tela.Children.Add(new Path
             {
-                Data = Geometry.Parse($"M{x},{y} h7 v7 h-7 Z"),
-                Fill = Capsula.TextoPrincipal,
-                StrokeLineJoin = PenLineJoin.Round,
-                Stroke = Capsula.TextoPrincipal,
-                StrokeThickness = 1.5
+                Data = Geometry.Parse($"M{x},{y} h6 v6 h-6 Z"),
+                Fill = Capsula.TextoPrincipal
             });
         }
         return Encaixar(tela, tamanho);
