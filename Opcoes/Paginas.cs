@@ -163,6 +163,30 @@ internal static class Paginas
     {
         c.TituloDaPagina("Exibição", "Quando e onde a barra aparece.");
 
+        c.Secao("Monitores");
+        c.Texto("Escolha em quais monitores a barra aparece. Cada um ganha uma barra completa.");
+        var monitores = MonitoresService.Listar();
+        var ativos = MonitoresService.Escolhidos(c.Config.Monitores).Select(m => m.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var monitor in monitores)
+        {
+            bool ligado = ativos.Contains(monitor.Nome);
+            c.Chave(monitor.Descricao, ligado, v =>
+            {
+                var novos = new HashSet<string>(ativos, StringComparer.OrdinalIgnoreCase);
+                if (v) novos.Add(monitor.Nome); else novos.Remove(monitor.Nome);
+                if (novos.Count == 0)
+                {
+                    // Sempre fica pelo menos uma barra: desfaz o desligamento do último monitor.
+                    c.Recarregar();
+                    return;
+                }
+                c.Config.Monitores = novos.ToList();
+                c.Contexto.Aplicar();
+                c.Contexto.Salvar();
+                c.Recarregar();
+            }, monitor.Principal ? "Monitor principal do Windows." : null);
+        }
+
         c.Secao("Visibilidade");
         var modos = new (string Nome, ModoVisibilidade Modo, string Descricao)[]
         {

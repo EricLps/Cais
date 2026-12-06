@@ -1,4 +1,4 @@
-# Cais
+﻿# Cais
 
 Uma dock estilo macOS para o Windows 10/11, nativa. Feita em **C# + WPF (.NET 10)**,
 sem Electron, sem webview e sem pacotes NuGet: só P/Invoke e COM interop.
@@ -62,8 +62,9 @@ Botão direito na barra → **Configurações…** (ou botão direito no volume 
 
 - **Aparência:** tamanho dos ícones, opacidade do fundo, cantos arredondados e animações de entrada e saída.
 - **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
+- **Exibição:** em quais monitores a barra aparece (uma barra completa em cada) e quando ela aparece: sempre, ocultar automaticamente, ocultar quando uma janela cobre ou só na área de trabalho.
 - **Widgets:** mostrar ou ocultar clima, relógio e volume, e trocar a cidade do clima.
-- **Geral:** iniciar com o Windows, ocultar a barra de tarefas e abrir a pasta de configurações.
+- **Geral:** iniciar com o Windows, substituir a barra de tarefas do Windows (a Cais reserva o espaço dela) e abrir a pasta de configurações.
 - **Ilha** (em breve), **Sobre.**
 
 Tudo vale na hora e é salvo sozinho.
@@ -79,7 +80,6 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 - O fundo é semitransparente, mas **sem desfoque** (acrílico) por enquanto.
 - O widget de relógio atualiza a cada segundo, o que mantém um pequeno uso de CPU em repouso (cerca de 2% de um núcleo).
 - Apps da Store usam o ícone do executável; alguns podem aparecer com ícone genérico.
-- Só o monitor principal é usado.
 - O Discord guarda o executável em uma pasta com a versão (`app-x.y.z`); depois de uma atualização, fixe-o de novo.
 - Se a Cais for encerrada à força enquanto "Ocultar a barra de tarefas" está ativo, a barra do Windows pode continuar
   escondida (desative em Configurações do Windows → Personalização → Barra de tarefas).
