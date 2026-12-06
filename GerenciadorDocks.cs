@@ -25,6 +25,7 @@ internal sealed class GerenciadorDocks
     public ClimaService Clima { get; }
     public VolumeService Volume { get; }
     public MicrofoneService Microfone { get; }
+    public MidiaService Midia { get; }
     public CatalogoSubicones Subicones { get; }
 
     public CaisConfig Config => ConfigService.Config;
@@ -35,6 +36,7 @@ internal sealed class GerenciadorDocks
         Clima = new ClimaService(Config.Cidade);
         Volume = new VolumeService(ui);
         Microfone = new MicrofoneService(ui);
+        Midia = new MidiaService(ui);
         Subicones = new CatalogoSubicones(Volume, Microfone);
     }
 
@@ -62,6 +64,7 @@ internal sealed class GerenciadorDocks
         Clima.Dispose();
         Volume.Dispose();
         Microfone.Dispose();
+        Midia.Dispose();
     }
 
     private void AoMudarMonitores(object? sender, EventArgs e) => _ui.BeginInvoke(SincronizarMonitores);
