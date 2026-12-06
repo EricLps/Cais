@@ -54,6 +54,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
     por app que usa áudio. Clicar no ícone de um app o silencia.
   - **Botão direito:** lista as saídas de áudio (a atual vem marcada; clicar em outra a torna o padrão), **Mais configurações**
     (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
+- **Subícones:** atalhos rápidos na barra: silenciar o microfone, silenciar o som, Wi-Fi e rede, Bluetooth e Foco. Aparecem em uma fileira de mini ícones ou em um botão que abre um painel.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
 
 ### Configurações
@@ -64,6 +65,7 @@ Botão direito na barra → **Configurações…** (ou botão direito no volume 
 - **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
 - **Exibição:** menu para marcar em quais monitores a barra aparece (uma barra completa em cada) e regras combináveis para ocultá-la: sempre escondida, janela cobrindo, janela maximizada, qualquer app aberto ou tela cheia, com opção de trazer de volta encostando o mouse na borda.
 - **Widgets:** mostrar ou ocultar clima, relógio e volume, e trocar a cidade do clima.
+- **Subícones:** escolher quais atalhos aparecem e se ficam em fileira ou em painel.
 - **Geral:** iniciar com o Windows, substituir a barra de tarefas do Windows (a Cais reserva o espaço dela) e abrir a pasta de configurações.
 - **Ilha** (em breve), **Sobre.**
 
