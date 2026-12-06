@@ -238,8 +238,10 @@ internal static class Paginas
         }, "Abre a Cais sozinha quando você entra no Windows.");
 
         c.Secao("Barra de tarefas do Windows");
-        c.Chave("Ocultar a barra de tarefas", c.Config.OcultarBarraTarefas, v => c.Contexto.OcultarBarraDeTarefas(v),
-            "Esconde a barra do Windows enquanto a Cais estiver aberta.");
+        c.Chave("Substituir a barra de tarefas do Windows", c.Config.OcultarBarraTarefas && c.Config.ReservarEspaco,
+            v => c.Contexto.SubstituirBarraDeTarefas(v),
+            "Esconde a barra do Windows e reserva o espaço dela para a Cais: janelas maximizadas param acima da barra. "
+            + "O espaço só é reservado com a visibilidade em \"Sempre visível\".");
 
         c.Secao("Arquivos");
         c.Texto("As configurações ficam em %APPDATA%\\Cais\\config.json.");

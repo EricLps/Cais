@@ -17,7 +17,8 @@ internal sealed class ContextoConfiguracoes
     public required Action RecriarIcones { get; init; }
     public required Func<Task> AlterarCidade { get; init; }
     public required Action AbrirPastaDeConfiguracoes { get; init; }
-    public required Action<bool> OcultarBarraDeTarefas { get; init; }
+    /// <summary>Esconde a barra do Windows e reserva o espaço dela para a Cais (ou desfaz).</summary>
+    public required Action<bool> SubstituirBarraDeTarefas { get; init; }
 }
 
 /// <summary>Monta os controles das páginas (títulos, sliders, interruptores, fichas) no estilo da Cais.</summary>

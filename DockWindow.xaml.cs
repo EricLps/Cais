@@ -32,6 +32,7 @@ public partial class DockWindow : Window
     private IntPtr _hwnd;
     private bool _emTelaCheia;
     private bool _primeiraMontagemFeita;
+    private readonly AreaReservadaService _areaReservada = new();
     private readonly HashSet<SlotApp> _saindo = new();
 
     private ClimaService? _clima;
@@ -106,6 +107,7 @@ public partial class DockWindow : Window
     {
         _timer.Stop();
         SystemParameters.StaticPropertyChanged -= AoMudarParametroDoSistema;
+        _areaReservada.Liberar();
         BarraTarefaService.Restaurar();
         _clima?.Dispose();
         _volume?.Dispose();
@@ -181,6 +183,7 @@ public partial class DockWindow : Window
         PainelApps.Margin = new Thickness(0);
 
         ReservarAlturaDaAmpliacao();
+        AplicarAreaReservada();
     }
 
     /// <summary>Abre a janela de configurações (opcionalmente já em uma página).</summary>
@@ -193,11 +196,13 @@ public partial class DockWindow : Window
             RecriarIcones = RecriarIcones,
             AlterarCidade = ConfigurarCidadeAsync,
             AbrirPastaDeConfiguracoes = AbrirPastaDeConfiguracoes,
-            OcultarBarraDeTarefas = ocultar =>
+            SubstituirBarraDeTarefas = substituir =>
             {
-                Config.OcultarBarraTarefas = ocultar;
-                BarraTarefaService.OcultarAutomaticamente(ocultar);
+                Config.OcultarBarraTarefas = substituir;
+                Config.ReservarEspaco = substituir;
+                BarraTarefaService.OcultarAutomaticamente(substituir);
                 _configService.Salvar();
+                AplicarAreaReservada();
             }
         }, pagina);
 
@@ -239,6 +244,35 @@ public partial class DockWindow : Window
         });
     }
 
+    /// <summary>
+    /// Com "Substituir a barra de tarefas" e a Cais sempre visível, reserva a faixa da barra no rodapé do
+    /// monitor para as janelas maximizadas pararem acima dela; nos outros casos devolve o espaço ao Windows.
+    /// </summary>
+    private void AplicarAreaReservada()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+
+        if (!(Config.ReservarEspaco && Config.Visibilidade == ModoVisibilidade.Sempre))
+        {
+            _areaReservada.Liberar();
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Reposicionar);
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+            var monitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+            if (!NativeMethods.GetMonitorInfo(monitor, ref info)) return;
+
+            double natural = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
+            // conteúdo + padding (8+8) + borda (2) + margem de baixo (8) + respiro (4)
+            int alturaPx = (int)Math.Ceiling((natural + 18 + 8 + 4) * VisualTreeHelper.GetDpi(this).DpiScaleY);
+            _areaReservada.Reservar(_hwnd, info.rcMonitor, alturaPx);
+            Reposicionar();
+        });
+    }
+
     // ---------- posicionamento ----------
 
     private void AoMudarParametroDoSistema(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -253,8 +287,19 @@ public partial class DockWindow : Window
         if (!IsLoaded || ActualWidth <= 0)
             return;
 
-        if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out var area, 0))
+        RECT area;
+        if (Config.OcultarBarraTarefas || Config.ReservarEspaco)
+        {
+            // Sem a barra do Windows (ou com o espaço reservado por nós), a referência é o monitor inteiro.
+            var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+            var monitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+            if (!NativeMethods.GetMonitorInfo(monitor, ref info)) return;
+            area = info.rcMonitor;
+        }
+        else if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out area, 0))
+        {
             return;
+        }
 
         var dpi = VisualTreeHelper.GetDpi(this);
         Left = ((area.Left + area.Right) / 2.0) / dpi.DpiScaleX - ActualWidth / 2;
@@ -427,6 +472,7 @@ public partial class DockWindow : Window
         }
         _primeiraMontagemFeita = true;
         ReservarAlturaDaAmpliacao();
+        AplicarAreaReservada();
     }
 
     // ---------- cliques ----------
