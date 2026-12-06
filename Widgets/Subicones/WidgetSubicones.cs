@@ -25,6 +25,15 @@ internal sealed class WidgetSubicones : Capsula
         PopupAnimation = PopupAnimation.Fade
     };
 
+    private readonly Popup _proprio = new()
+    {
+        StaysOpen = false,
+        AllowsTransparency = true,
+        Placement = PlacementMode.Top,
+        VerticalOffset = -10,
+        PopupAnimation = PopupAnimation.Fade
+    };
+
     private List<Subicone> _itens = new();
     private ModoSubicones _modo = ModoSubicones.Fileira;
     private readonly List<(Subicone Subicone, Border Botao)> _botoes = new();
@@ -43,6 +52,7 @@ internal sealed class WidgetSubicones : Capsula
             subicone.Mudou -= AoMudarSubicone;
         _botoes.Clear();
         _painel.IsOpen = false;
+        _proprio.IsOpen = false;
 
         _modo = modo;
         _itens = _escolhidos();
@@ -89,7 +99,7 @@ internal sealed class WidgetSubicones : Capsula
         botao.MouseLeave += (_, _) => botao.Background = Brushes.Transparent;
         botao.MouseLeftButtonUp += (_, e) =>
         {
-            subicone.Acionar();
+            if (!AbrirPainelProprio(subicone, botao)) subicone.Acionar();
             e.Handled = true;
         };
         return botao;
@@ -181,11 +191,31 @@ internal sealed class WidgetSubicones : Capsula
         ladrilho.MouseLeave += (_, _) => ladrilho.Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255));
         ladrilho.MouseLeftButtonUp += (_, e) =>
         {
-            subicone.Acionar();
-            if (subicone.FechaPainelAoAcionar) _painel.IsOpen = false;
+            if (AbrirPainelProprio(subicone, this))
+            {
+                _painel.IsOpen = false;
+            }
+            else
+            {
+                subicone.Acionar();
+                if (subicone.FechaPainelAoAcionar) _painel.IsOpen = false;
+            }
             e.Handled = true;
         };
         return ladrilho;
+    }
+
+    /// <summary>Subícones com painel próprio (a bandeja) abrem um popup ancorado no botão clicado.</summary>
+    private bool AbrirPainelProprio(Subicone subicone, FrameworkElement ancora)
+    {
+        var conteudo = subicone.CriarPainelProprio(() => _proprio.IsOpen = false);
+        if (conteudo == null) return false;
+
+        _proprio.IsOpen = false;
+        _proprio.PlacementTarget = ancora;
+        _proprio.Child = conteudo;
+        _proprio.IsOpen = true;
+        return true;
     }
 
     // ---------- estado ----------

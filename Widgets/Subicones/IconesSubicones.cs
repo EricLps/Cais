@@ -45,6 +45,14 @@ internal static class IconesSubicones
     }
 
     /// <summary>Quatro quadradinhos: o botão que abre o painel de subícones.</summary>
+    public static FrameworkElement Bandeja(double tamanho)
+    {
+        var tela = Tela();
+        tela.Children.Add(Traco("M6,13 L12,7 L18,13"));
+        tela.Children.Add(Traco("M6,18 L18,18"));
+        return Encaixar(tela, tamanho);
+    }
+
     public static FrameworkElement Grade(double tamanho)
     {
         var tela = Tela();

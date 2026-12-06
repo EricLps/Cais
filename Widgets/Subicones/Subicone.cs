@@ -17,6 +17,9 @@ internal abstract class Subicone
     public virtual bool FechaPainelAoAcionar => false;
 
     public abstract FrameworkElement CriarIcone(double tamanho);
+
+    /// <summary>Se não for nulo, o subícone abre este painel em vez de executar <see cref="Acionar"/>.</summary>
+    public virtual FrameworkElement? CriarPainelProprio(Action fechar) => null;
     public abstract void Acionar();
 
     /// <summary>O estado mudou: o ícone e a dica devem ser refeitos.</summary>
@@ -34,6 +37,17 @@ internal abstract class Subicone
             Log.Erro($"Falha ao abrir '{uri}'", ex);
         }
     }
+}
+
+internal sealed class SubiconeBandeja : Subicone
+{
+    public override string Id => "bandeja";
+    public override string Nome => "Bandeja";
+    public override string Dica => "Ícones da bandeja do Windows";
+
+    public override FrameworkElement CriarIcone(double tamanho) => IconesSubicones.Bandeja(tamanho);
+    public override void Acionar() { }
+    public override FrameworkElement? CriarPainelProprio(Action fechar) => PainelBandeja.Criar(fechar);
 }
 
 internal sealed class SubiconeMicrofone : Subicone
@@ -110,6 +124,7 @@ internal sealed class CatalogoSubicones
         {
             new SubiconeMicrofone(microfone),
             new SubiconeSom(volume),
+            new SubiconeBandeja(),
             new SubiconeConfiguracao("rede", "Wi-Fi e rede", "ms-settings:network", IconesSubicones.Rede),
             new SubiconeConfiguracao("bluetooth", "Bluetooth", "ms-settings:bluetooth", IconesSubicones.Bluetooth),
             new SubiconeConfiguracao("foco", "Foco", foco, IconesSubicones.Foco),
