@@ -6,6 +6,16 @@ internal sealed class ItemFixado
     public string Caminho { get; set; } = "";
 }
 
+/// <summary>Como os subícones aparecem na barra.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+internal enum ModoSubicones
+{
+    /// <summary>Mini ícones lado a lado, direto na barra.</summary>
+    Fileira,
+    /// <summary>Um botão que abre um painel com todos.</summary>
+    Painel
+}
+
 /// <summary>Configuração persistida em %APPDATA%\Cais\config.json.</summary>
 internal sealed class CaisConfig
 {
@@ -38,6 +48,11 @@ internal sealed class CaisConfig
     public bool TemRegrasDeOcultar => OcultarSempre || OcultarAoCobrir || OcultarComMaximizada || OcultarComQualquerApp;
     /// <summary>Janelas maximizadas param acima da barra (só vale com a barra do Windows oculta e a Cais sempre visível).</summary>
     public bool ReservarEspaco { get; set; } = false;
+
+    // ---- subícones ----
+    /// <summary>Ids dos subícones que aparecem na barra (microfone, som, rede, bluetooth, foco).</summary>
+    public List<string> Subicones { get; set; } = new() { "microfone", "som" };
+    public ModoSubicones ModoSubicones { get; set; } = ModoSubicones.Fileira;
 
     // ---- widgets ----
     public bool MostrarClima { get; set; } = true;
