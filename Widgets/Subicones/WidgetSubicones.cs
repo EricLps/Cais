@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Cais.Models;
+using Cais.Services;
 
 namespace Cais.Widgets.Subicones;
 
@@ -34,6 +35,8 @@ internal sealed class WidgetSubicones : Capsula
         PopupAnimation = PopupAnimation.Fade
     };
 
+    private CliqueForaService? _cliqueForaPainel;
+    private CliqueForaService? _cliqueForaProprio;
     private List<Subicone> _itens = new();
     private ModoSubicones _modo = ModoSubicones.Fileira;
     private readonly List<(Subicone Subicone, Border Botao)> _botoes = new();
@@ -43,6 +46,10 @@ internal sealed class WidgetSubicones : Capsula
         _escolhidos = escolhidos;
         Padding = new Thickness(8, 6, 8, 6);
         _painel.PlacementTarget = this;
+        _painel.Opened += (_, _) => _cliqueForaPainel = new CliqueForaService(() => _painel.IsOpen = false);
+        _painel.Closed += (_, _) => _cliqueForaPainel?.Dispose();
+        _proprio.Opened += (_, _) => _cliqueForaProprio = new CliqueForaService(() => _proprio.IsOpen = false);
+        _proprio.Closed += (_, _) => _cliqueForaProprio?.Dispose();
     }
 
     /// <summary>Refaz o widget com a lista e o modo atuais da configuração.</summary>

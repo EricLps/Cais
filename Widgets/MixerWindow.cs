@@ -63,10 +63,14 @@ internal sealed class MixerWindow : Window
         };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Closed += AoFechar;
+        _cliqueFora = new CliqueForaService(() => { if (!_menuAberto) Close(); });
+        Closed += (_, _) => _cliqueFora.Dispose();
         _volume.Mudou += AoMudarVolume;
     }
 
     /// <summary>Abre o mixer acima do widget, ou fecha se já estiver aberto.</summary>
+    private readonly CliqueForaService _cliqueFora;
+
     public static void Alternar(VolumeService volume, RECT? ancora)
     {
         if (_aberta != null)

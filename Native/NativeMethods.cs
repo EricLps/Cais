@@ -226,6 +226,12 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out POINT point);
 
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int tecla);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr WindowFromPoint(POINT ponto);
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")]
     public static extern IntPtr FindWindowEx(IntPtr pai, IntPtr depoisDe, string? classe, string? titulo);
 

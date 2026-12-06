@@ -29,6 +29,7 @@ internal sealed class WidgetMidia : Capsula
     private readonly TextBlock _titulo = Texto(12.5, FontWeights.SemiBold);
     private readonly TextBlock _artista = Texto(11, cor: TextoApagado);
 
+    private CliqueForaService? _cliqueFora;
     private bool _mostrar = true;
 
     public WidgetMidia(MidiaService midia)
@@ -37,6 +38,8 @@ internal sealed class WidgetMidia : Capsula
         Cursor = Cursors.Hand;
         Padding = new Thickness(8, 6, 14, 6);
         _painel.PlacementTarget = this;
+        _painel.Opened += (_, _) => _cliqueFora = new CliqueForaService(() => _painel.IsOpen = false);
+        _painel.Closed += (_, _) => _cliqueFora?.Dispose();
 
         _titulo.TextTrimming = TextTrimming.CharacterEllipsis;
         _artista.TextTrimming = TextTrimming.CharacterEllipsis;
