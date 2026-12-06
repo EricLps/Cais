@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using Cais.Native;
 
 namespace Cais.Services;
@@ -13,6 +15,10 @@ internal static class BarraTarefaService
 
     private static int? _estadoOriginal;
     private static bool _substituindo;
+    private static Process? _vigia;
+
+    /// <summary>Guarda o estado original da barra para sobreviver a um encerramento forçado da Cais.</summary>
+    private static string ArquivoDoEstado => Path.Combine(ConfigService.Pasta, "barra-original.txt");
 
     public static bool Substituindo => _substituindo;
 
@@ -22,6 +28,8 @@ internal static class BarraTarefaService
         _substituindo = ativar;
         DefinirOcultarAutomaticamente(ativar);
         MostrarBarras(!ativar);
+
+        if (ativar) IniciarVigia(); else PararVigia();
     }
 
     /// <summary>
@@ -31,6 +39,15 @@ internal static class BarraTarefaService
     public static void Manter()
     {
         if (!_substituindo) return;
+
+        // Se algo desfez o ocultar automático (ex.: um vigia antigo restaurando), liga de novo.
+        var barraPrincipal = NativeMethods.FindWindow("Shell_TrayWnd", null);
+        if (barraPrincipal != IntPtr.Zero)
+        {
+            var dados = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = barraPrincipal };
+            if ((NativeMethods.SHAppBarMessage(NativeMethods.ABM_GETSTATE, ref dados).ToUInt32() & NativeMethods.ABS_AUTOHIDE) == 0)
+                DefinirOcultarAutomaticamente(true);
+        }
 
         foreach (var barra in Enumerar())
         {
@@ -44,8 +61,10 @@ internal static class BarraTarefaService
     {
         if (!_substituindo && _estadoOriginal == null) return;
         _substituindo = false;
+        PararVigia();
         MostrarBarras(true);
         DefinirOcultarAutomaticamente(false);
+        try { File.Delete(ArquivoDoEstado); } catch { /* sem problema */ }
     }
 
     /// <summary>
@@ -69,8 +88,9 @@ internal static class BarraTarefaService
 
         var dados = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = barra };
 
-        // Guarda o estado em que a barra estava antes da Cais mexer, para restaurar ao sair.
-        _estadoOriginal ??= (int)NativeMethods.SHAppBarMessage(NativeMethods.ABM_GETSTATE, ref dados).ToUInt32();
+        // Guarda o estado em que a barra estava antes da Cais mexer, para restaurar ao sair. Se uma Cais anterior
+        // foi encerrada à força, o estado verdadeiro ficou salvo em arquivo (agora a barra já está alterada).
+        _estadoOriginal ??= LerEstadoSalvo() ?? SalvarEstado((int)NativeMethods.SHAppBarMessage(NativeMethods.ABM_GETSTATE, ref dados).ToUInt32());
 
         dados.lParam = new IntPtr(ocultar ? NativeMethods.ABS_AUTOHIDE : _estadoOriginal.Value);
         NativeMethods.SHAppBarMessage(NativeMethods.ABM_SETSTATE, ref dados);
@@ -93,5 +113,90 @@ internal static class BarraTarefaService
                 lista.Add(atual);
         }
         return lista;
+    }
+
+    private static int? LerEstadoSalvo()
+    {
+        try
+        {
+            return File.Exists(ArquivoDoEstado) && int.TryParse(File.ReadAllText(ArquivoDoEstado).Trim(), out int estado) ? estado : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static int SalvarEstado(int estado)
+    {
+        try
+        {
+            Directory.CreateDirectory(ConfigService.Pasta);
+            File.WriteAllText(ArquivoDoEstado, estado.ToString());
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao salvar o estado original da barra de tarefas", ex);
+        }
+        return estado;
+    }
+
+    // ---------- vigia: devolve a barra do Windows mesmo se a Cais for morta ----------
+
+    /// <summary>
+    /// Inicia um PowerShell escondido que espera a Cais terminar e então devolve a barra do Windows.
+    /// Cobre o encerramento forçado (Gerenciador de Tarefas). Fica de fora do nome "Cais.exe" de propósito,
+    /// para não morrer junto quando a pessoa encerra a Cais.
+    /// </summary>
+    private static void IniciarVigia()
+    {
+        if (_vigia is { HasExited: false }) return;
+
+        try
+        {
+            string script = $@"
+$alvo = {Environment.ProcessId}; $estado = {_estadoOriginal ?? 2}; $arquivo = '{ArquivoDoEstado.Replace("'", "''")}'
+try {{ Wait-Process -Id $alvo -ErrorAction Stop }} catch {{ }}
+Add-Type -Namespace C -Name N -MemberDefinition '
+[DllImport(""user32.dll"", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+[DllImport(""user32.dll"")] public static extern bool ShowWindow(IntPtr h, int n);
+[DllImport(""shell32.dll"")] public static extern UIntPtr SHAppBarMessage(uint m, ref AB d);
+[StructLayout(LayoutKind.Sequential)] public struct RC {{ public int l, t, r, b; }}
+[StructLayout(LayoutKind.Sequential)] public struct AB {{ public uint cb; public IntPtr hw; public uint cm; public uint ed; public RC rc; public IntPtr lp; }}'
+foreach ($c in 'Shell_TrayWnd','Shell_SecondaryTrayWnd') {{
+  $h = [IntPtr]::Zero
+  while (($h = [C.N]::FindWindowEx([IntPtr]::Zero, $h, $c, $null)) -ne [IntPtr]::Zero) {{ [void][C.N]::ShowWindow($h, 5) }}
+}}
+$principal = [C.N]::FindWindowEx([IntPtr]::Zero, [IntPtr]::Zero, 'Shell_TrayWnd', $null)
+$d = New-Object 'C.N+AB'
+$d.cb = [Runtime.InteropServices.Marshal]::SizeOf($d); $d.hw = $principal; $d.lp = [IntPtr]$estado
+[void][C.N]::SHAppBarMessage(10, [ref]$d)
+Remove-Item $arquivo -ErrorAction SilentlyContinue";
+
+            var codificado = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+            _vigia = Process.Start(new ProcessStartInfo("powershell.exe",
+                $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {codificado}")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao iniciar o vigia da barra de tarefas", ex);
+        }
+    }
+
+    private static void PararVigia()
+    {
+        try
+        {
+            if (_vigia is { HasExited: false }) _vigia.Kill();
+        }
+        catch
+        {
+            // já terminou
+        }
+        _vigia = null;
     }
 }
