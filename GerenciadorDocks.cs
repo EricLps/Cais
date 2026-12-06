@@ -36,7 +36,7 @@ internal sealed class GerenciadorDocks
     public void Iniciar()
     {
         if (Config.OcultarBarraTarefas)
-            BarraTarefaService.OcultarAutomaticamente(true);
+            BarraTarefaService.Substituir(true);
 
         SincronizarMonitores();
         Clima.Iniciar();
@@ -94,6 +94,7 @@ internal sealed class GerenciadorDocks
     /// <summary>Monta a lista de apps uma vez e entrega a todas as barras.</summary>
     public void Atualizar()
     {
+        BarraTarefaService.Manter();
         var (fixados, abertos) = Entradas.Construir(Config);
         foreach (var dock in _docks.ToList())
             dock.Atualizar(fixados, abertos);
@@ -133,7 +134,7 @@ internal sealed class GerenciadorDocks
             {
                 Config.OcultarBarraTarefas = substituir;
                 Config.ReservarEspaco = substituir;
-                BarraTarefaService.OcultarAutomaticamente(substituir);
+                BarraTarefaService.Substituir(substituir);
                 ConfigService.Salvar();
                 AplicarTodas();
             }

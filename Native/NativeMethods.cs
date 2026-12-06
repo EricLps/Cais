@@ -95,6 +95,8 @@ internal static class NativeMethods
     public const long WS_EX_TOPMOST = 0x00000008L;
     public const uint GW_OWNER = 4;
     public const int DWMWA_CLOAKED = 14;
+    public const int SW_HIDE = 0;
+    public const int SW_SHOW = 5;
     public const int SW_MINIMIZE = 6;
     public const int SW_RESTORE = 9;
     public const uint WM_CLOSE = 0x0010;
@@ -223,6 +225,9 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")]
+    public static extern IntPtr FindWindowEx(IntPtr pai, IntPtr depoisDe, string? classe, string? titulo);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowW")]
     public static extern IntPtr FindWindow(string className, string? windowName);

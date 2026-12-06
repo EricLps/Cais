@@ -11,6 +11,14 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Socorro: "Cais.exe --restaurar-barra" devolve a barra do Windows se a Cais foi encerrada à força.
+        if (e.Args.Contains("--restaurar-barra"))
+        {
+            BarraTarefaService.RestaurarForcado();
+            Shutdown();
+            return;
+        }
+
         // Só uma instância por usuário.
         _mutexInstanciaUnica = new Mutex(initiallyOwned: true, "Cais.InstanciaUnica.EricLps", out bool primeira);
         if (!primeira)
@@ -21,6 +29,8 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Se o processo terminar de qualquer jeito normal, a barra do Windows volta.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => BarraTarefaService.Restaurar();
         DispatcherUnhandledException += AoErroNaoTratado;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             Log.Erro("Exceção não tratada (AppDomain)", args.ExceptionObject as Exception);

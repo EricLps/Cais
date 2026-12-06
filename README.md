@@ -81,8 +81,7 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 - O widget de relógio atualiza a cada segundo, o que mantém um pequeno uso de CPU em repouso (cerca de 2% de um núcleo).
 - Apps da Store usam o ícone do executável; alguns podem aparecer com ícone genérico.
 - O Discord guarda o executável em uma pasta com a versão (`app-x.y.z`); depois de uma atualização, fixe-o de novo.
-- Se a Cais for encerrada à força enquanto "Ocultar a barra de tarefas" está ativo, a barra do Windows pode continuar
-  escondida (desative em Configurações do Windows → Personalização → Barra de tarefas).
+- Com **Substituir a barra de tarefas do Windows** ligado, a bandeja e o relógio do Windows ficam inacessíveis. Se a Cais for encerrada à força, a barra do Windows pode continuar escondida: rode `Cais.exe --restaurar-barra` (ou reinicie o Explorer) para trazê-la de volta.
 - Trocar a saída padrão usa a interface `IPolicyConfig` do Windows, que não é documentada e pode mudar em versões futuras.
 
 ## Licença
