@@ -1,4 +1,4 @@
-﻿# Cais
+# Cais
 
 Uma dock estilo macOS para o Windows 10/11, nativa. Feita em **C# + WPF (.NET 10)**,
 sem Electron, sem webview e sem pacotes NuGet: só P/Invoke e COM interop.
@@ -62,7 +62,7 @@ Botão direito na barra → **Configurações…** (ou botão direito no volume 
 
 - **Aparência:** tamanho dos ícones, opacidade do fundo, cantos arredondados e animações de entrada e saída.
 - **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
-- **Exibição:** em quais monitores a barra aparece (uma barra completa em cada) e quando ela aparece: sempre, ocultar automaticamente, ocultar quando uma janela cobre ou só na área de trabalho.
+- **Exibição:** menu para marcar em quais monitores a barra aparece (uma barra completa em cada) e regras combináveis para ocultá-la: sempre escondida, janela cobrindo, janela maximizada, qualquer app aberto ou tela cheia, com opção de trazer de volta encostando o mouse na borda.
 - **Widgets:** mostrar ou ocultar clima, relógio e volume, e trocar a cidade do clima.
 - **Geral:** iniciar com o Windows, substituir a barra de tarefas do Windows (a Cais reserva o espaço dela) e abrir a pasta de configurações.
 - **Ilha** (em breve), **Sobre.**

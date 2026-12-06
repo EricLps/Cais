@@ -21,6 +21,9 @@ internal sealed class ContextoConfiguracoes
     public required Action<bool> SubstituirBarraDeTarefas { get; init; }
 }
 
+/// <summary>Uma opção do menu de marcação. <see cref="AoMudar"/> devolve false para recusar a mudança.</summary>
+internal sealed record OpcaoMarcavel(string Nome, bool Marcado, Func<bool, bool> AoMudar);
+
 /// <summary>Monta os controles das páginas (títulos, sliders, interruptores, fichas) no estilo da Cais.</summary>
 internal sealed class Construtor
 {
@@ -204,6 +207,78 @@ internal sealed class Construtor
         foreach (var (nome, selecionada, aoEscolher) in opcoes)
             fileira.Children.Add(CriarFicha(nome, selecionada, aoEscolher));
         _destino.Children.Add(fileira);
+    }
+
+    /// <summary>
+    /// Botão que abre um menu com itens marcáveis (várias escolhas). O texto do botão resume o que está marcado.
+    /// </summary>
+    public void MenuDeMarcacao(string vazio, IReadOnlyList<OpcaoMarcavel> opcoes)
+    {
+        var marcados = opcoes.Select(o => o.Marcado).ToArray();
+
+        string Resumo()
+        {
+            var nomes = opcoes.Where((_, i) => marcados[i]).Select(o => o.Nome).ToList();
+            return nomes.Count == 0 ? vazio : string.Join(", ", nomes);
+        }
+
+        var resumo = new TextBlock { Text = Resumo(), FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis };
+        var seta = new TextBlock
+        {
+            Text = "⌄",
+            FontSize = 14,
+            Foreground = Capsula.TextoApagado,
+            Margin = new Thickness(12, 0, 0, 2)
+        };
+        DockPanel.SetDock(seta, Dock.Right);
+        var linha = new DockPanel { LastChildFill = true };
+        linha.Children.Add(seta);
+        linha.Children.Add(resumo);
+
+        var normal = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+        var botao = new Border
+        {
+            Child = linha,
+            Padding = new Thickness(14, 10, 14, 10),
+            Margin = new Thickness(0, 6, 0, 4),
+            CornerRadius = new CornerRadius(10),
+            Cursor = Cursors.Hand,
+            Background = normal
+        };
+        botao.MouseEnter += (_, _) => botao.Background = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255));
+        botao.MouseLeave += (_, _) => botao.Background = normal;
+
+        botao.MouseLeftButtonUp += (_, _) =>
+        {
+            var menu = new ContextMenu
+            {
+                PlacementTarget = botao,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                MinWidth = botao.ActualWidth
+            };
+            for (int i = 0; i < opcoes.Count; i++)
+            {
+                int indice = i;
+                var item = new MenuItem { Header = opcoes[i].Nome, IsCheckable = true, IsChecked = marcados[i], StaysOpenOnClick = true };
+                item.Click += (_, _) =>
+                {
+                    if (opcoes[indice].AoMudar(item.IsChecked))
+                    {
+                        marcados[indice] = item.IsChecked;
+                        resumo.Text = Resumo();
+                        _contexto.Salvar();
+                    }
+                    else
+                    {
+                        item.IsChecked = marcados[indice]; // recusado: volta ao que estava
+                    }
+                };
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        };
+
+        _destino.Children.Add(botao);
     }
 
     /// <summary>Botão discreto (ação única).</summary>

@@ -167,25 +167,19 @@ internal static class Paginas
         c.Texto("Escolha em quais monitores a barra aparece. Cada um ganha uma barra completa.");
         var monitores = MonitoresService.Listar();
         var ativos = MonitoresService.Escolhidos(c.Config.Monitores).Select(m => m.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var monitor in monitores)
-        {
-            bool ligado = ativos.Contains(monitor.Nome);
-            c.Chave(monitor.Descricao, ligado, v =>
+        c.MenuDeMarcacao("Nenhum monitor", monitores.Select(monitor => new OpcaoMarcavel(
+            monitor.Descricao, ativos.Contains(monitor.Nome), marcar =>
             {
                 var novos = new HashSet<string>(ativos, StringComparer.OrdinalIgnoreCase);
-                if (v) novos.Add(monitor.Nome); else novos.Remove(monitor.Nome);
-                if (novos.Count == 0)
-                {
-                    // Sempre fica pelo menos uma barra: desfaz o desligamento do último monitor.
-                    c.Recarregar();
-                    return;
-                }
+                if (marcar) novos.Add(monitor.Nome); else novos.Remove(monitor.Nome);
+                if (novos.Count == 0) return false; // sempre fica pelo menos uma barra
+
+                ativos.Clear();
+                foreach (var nome in novos) ativos.Add(nome);
                 c.Config.Monitores = novos.ToList();
                 c.Contexto.Aplicar();
-                c.Contexto.Salvar();
-                c.Recarregar();
-            }, monitor.Principal ? "Monitor principal do Windows." : null);
-        }
+                return true;
+            })).ToList());
 
         c.Secao("Ocultar a barra");
         c.Texto("Marque quando a barra deve descer. As regras valem juntas: basta uma delas acontecer.");
@@ -271,7 +265,7 @@ internal static class Paginas
         c.Chave("Substituir a barra de tarefas do Windows", c.Config.OcultarBarraTarefas && c.Config.ReservarEspaco,
             v => c.Contexto.SubstituirBarraDeTarefas(v),
             "Esconde a barra do Windows e reserva o espaço dela para a Cais: janelas maximizadas param acima da barra. "
-            + "O espaço só é reservado com a visibilidade em \"Sempre visível\".");
+            + "O espaço só é reservado quando nenhuma regra de ocultar a barra está ligada.");
 
         c.Secao("Arquivos");
         c.Texto("As configurações ficam em %APPDATA%\\Cais\\config.json.");
