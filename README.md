@@ -54,7 +54,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
     por app que usa áudio. Clicar no ícone de um app o silencia.
   - **Botão direito:** lista as saídas de áudio (a atual vem marcada; clicar em outra a torna o padrão), **Mais configurações**
     (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
-- **Subícones:** atalhos rápidos na barra: silenciar o microfone, silenciar o som, Wi-Fi e rede, Bluetooth e Foco. Aparecem em uma fileira de mini ícones ou em um botão que abre um painel.
+- **Subícones:** atalhos rápidos na barra: silenciar o microfone, silenciar o som, Wi-Fi e rede, Bluetooth, Foco e a **bandeja do Windows** (lista os ícones, inclusive os ocultos, e o clique abre o app). Aparecem em uma fileira de mini ícones ou em um botão que abre um painel.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
 
 ### Configurações
@@ -84,6 +84,7 @@ Na primeira execução, a dock já vem com os apps comuns que existirem na máqu
 - Apps da Store usam o ícone do executável; alguns podem aparecer com ícone genérico.
 - O Discord guarda o executável em uma pasta com a versão (`app-x.y.z`); depois de uma atualização, fixe-o de novo.
 - Com **Substituir a barra de tarefas do Windows** ligado, a bandeja e o relógio do Windows ficam inacessíveis. Se a Cais for encerrada à força, a barra do Windows pode continuar escondida: rode `Cais.exe --restaurar-barra` (ou reinicie o Explorer) para trazê-la de volta.
+- A **bandeja** mostra só os nomes dos ícones (o Windows não entrega as imagens), aciona só o clique esquerdo e não funciona com **Substituir a barra de tarefas do Windows** ligado: essa opção usa o ocultar automático, e nele o Windows esvazia a bandeja.
 - Trocar a saída padrão usa a interface `IPolicyConfig` do Windows, que não é documentada e pode mudar em versões futuras.
 
 ## Licença
