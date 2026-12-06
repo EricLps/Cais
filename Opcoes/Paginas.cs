@@ -31,6 +31,8 @@ internal static class Paginas
             c.Contexto.RecriarIcones();
         });
 
+        c.Texto("O tamanho é limitado sozinho pela resolução do monitor e diminui se faltar espaço para os ícones e widgets.");
+
         c.Secao("Barra");
         c.Deslizante("Opacidade do fundo", c.Config.OpacidadeBarra, 0.3, 1, 0.05, v => $"{v * 100:0}%", v =>
         {

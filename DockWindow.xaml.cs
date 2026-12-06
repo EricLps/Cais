@@ -153,7 +153,7 @@ public partial class DockWindow : Window
 
     private void AplicarTamanhoAosWidgets()
     {
-        int tamanho = Config.TamanhoIcone;
+        int tamanho = Tamanho;
         _widgetClima?.AplicarTamanho(tamanho);
         _widgetRelogio?.AplicarTamanho(tamanho);
         _widgetMidia?.AplicarTamanho(tamanho);
@@ -223,8 +223,8 @@ public partial class DockWindow : Window
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            double alturaSlot = Config.TamanhoIcone + 22;
-            double larguraSlot = SlotApp.LarguraSlot(Config.TamanhoIcone);
+            double alturaSlot = Tamanho + 22;
+            double larguraSlot = SlotApp.LarguraSlot(Tamanho);
             double crescimento = _ampliacao.EscalaMaxima - 1;
             double extraVertical = crescimento * (alturaSlot - 6) * Math.Max(Config.ExpansaoVerticalBarra, 0);
             // Soma aproximada do que os ícones ao alcance do mouse ocupam a mais (curva de cosseno).
@@ -273,13 +273,52 @@ public partial class DockWindow : Window
     }
 
     private double _escalaLargura = 1;
+    private int _tamanho;
+
+    /// <summary>Tamanho do ícone em uso nesta barra: o configurado, limitado pelo que cabe neste monitor.</summary>
+    private int Tamanho => _tamanho > 0 ? _tamanho : Config.TamanhoIcone;
+
+    /// <summary>
+    /// O maior ícone aceitável neste monitor: cerca de 7% da altura útil (em pixels independentes de DPI),
+    /// então um monitor 1080p vai até 76 e um 1440p ou 4K até o máximo de 96.
+    /// </summary>
+    private int TetoDoMonitor(double escalaDpi)
+    {
+        double alturaDip = Monitor.Altura / escalaDpi;
+        return Math.Clamp((int)Math.Round(alturaDip * 0.07 / 4) * 4, 40, 96);
+    }
+
+    /// <summary>
+    /// Escolhe o tamanho do ícone: o configurado, sem passar do teto do monitor e reduzindo de 4 em 4 até os
+    /// ícones e os widgets caberem na largura. Devolve true se mudou (os slots precisam ser refeitos).
+    /// </summary>
+    private bool AjustarTamanhoAoMonitor(int larguraDoMonitorPx, double escalaDpi)
+    {
+        int alvo = Math.Min(Config.TamanhoIcone, TetoDoMonitor(escalaDpi));
+
+        // Largura que sobra para os ícones: o monitor menos a folga da janela, os widgets e o enchimento da barra.
+        double disponivel = larguraDoMonitorPx / escalaDpi - 2 * Raiz.Margin.Left - 16
+                            - PainelWidgets.DesiredSize.Width - Barra.Padding.Left - Barra.Padding.Right - 2;
+        int slots = Math.Max(_slots.Count, 1);
+        while (alvo > 40 && slots * SlotApp.LarguraSlot(alvo) + 24 > disponivel)
+            alvo -= 4;
+
+        if (alvo == Tamanho) return false;
+        _tamanho = alvo;
+        _assinaturaEstrutura = "";
+        AplicarTamanhoAosWidgets();
+        return true;
+    }
 
     /// <summary>Os widgets mudam de largura sozinhos (música aparece, relógio...): reconfere a escala de tempos em tempos.</summary>
     private void ConferirEscala()
     {
         if (!IsLoaded || _hwnd == IntPtr.Zero) return;
         var area = Config.OcultarBarraTarefas || Config.ReservarEspaco ? Monitor.Limites : Monitor.AreaDeTrabalho;
-        if (AjustarEscalaAoMonitor(area.Right - area.Left, VisualTreeHelper.GetDpi(this).DpiScaleX))
+        var dpi = VisualTreeHelper.GetDpi(this);
+        int largura = area.Right - area.Left;
+        if (AjustarTamanhoAoMonitor(largura, dpi.DpiScaleX)) return; // os slots são refeitos no próximo ciclo
+        if (AjustarEscalaAoMonitor(largura, dpi.DpiScaleX))
             Reposicionar();
     }
 
@@ -354,7 +393,7 @@ public partial class DockWindow : Window
             _abertos = abertos;
             AvaliarVisibilidade();
 
-            var assinatura = string.Join('|', _fixados.Concat(_abertos).Select(e => e.Chave)) + "#" + Config.TamanhoIcone;
+            var assinatura = string.Join('|', _fixados.Concat(_abertos).Select(e => e.Chave)) + "#" + Tamanho;
             if (assinatura != _assinaturaEstrutura)
             {
                 _assinaturaEstrutura = assinatura;
@@ -404,7 +443,7 @@ public partial class DockWindow : Window
     private void SincronizarSlots()
     {
         var destaque = CorDeDestaque();
-        int tamanho = Config.TamanhoIcone;
+        int tamanho = Tamanho;
         var desejados = new List<UIElement>();
         var chavesVivas = new HashSet<string>();
         var novos = new List<SlotApp>();
