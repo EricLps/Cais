@@ -21,9 +21,10 @@ internal sealed class JanelaConfiguracoes : Window
     {
         new("", "Aparência", Paginas.Aparencia),
         new("", "Zoom", Paginas.Zoom),
+        new("", "Exibição", Paginas.Exibicao),
         new("", "Widgets", Paginas.Widgets),
         new("", "Geral", Paginas.Geral),
-        new("", "Ilha", Paginas.Ilha),
+        new("", "Ilha", Paginas.Ilha),
         new("", "Sobre", Paginas.Sobre),
     };
 

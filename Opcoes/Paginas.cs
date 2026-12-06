@@ -157,6 +157,30 @@ internal static class Paginas
             });
     }
 
+    // ---------- Exibição ----------
+
+    public static void Exibicao(Construtor c)
+    {
+        c.TituloDaPagina("Exibição", "Quando e onde a barra aparece.");
+
+        c.Secao("Visibilidade");
+        var modos = new (string Nome, ModoVisibilidade Modo, string Descricao)[]
+        {
+            ("Sempre visível", ModoVisibilidade.Sempre, "A barra fica sempre à mostra."),
+            ("Ocultar automaticamente", ModoVisibilidade.Automatico, "Some sozinha e reaparece ao encostar o mouse na borda de baixo."),
+            ("Ocultar quando uma janela cobre", ModoVisibilidade.QuandoCobre, "Some se uma janela está sobre a barra; volta na área de trabalho ou ao encostar o mouse."),
+            ("Só na área de trabalho", ModoVisibilidade.SoAreaDeTrabalho, "Aparece só sem apps abertos na frente; o mouse na borda de baixo a traz de volta."),
+        };
+        c.Fichas(modos.Select(m => (m.Nome, c.Config.Visibilidade == m.Modo, (Action)(() =>
+        {
+            c.Config.Visibilidade = m.Modo;
+            c.Contexto.Aplicar();
+            c.Contexto.Salvar();
+            c.Recarregar();
+        }))).ToList());
+        c.Texto(modos.First(m => m.Modo == c.Config.Visibilidade).Descricao);
+    }
+
     // ---------- Widgets ----------
 
     public static void Widgets(Construtor c)
