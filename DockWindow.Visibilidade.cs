@@ -66,16 +66,16 @@ public partial class DockWindow
     /// <summary>Retângulo da barra em pixels de tela, sem depender da animação de ocultar.</summary>
     private RECT RetanguloDaBarraPx()
     {
+        NativeMethods.GetWindowRect(_hwnd, out var janela);
         var dpi = VisualTreeHelper.GetDpi(this);
-        double esquerda = Left + Raiz.Margin.Left + (Raiz.ActualWidth - Barra.ActualWidth) / 2;
-        double base0 = Top + ActualHeight - Barra.Margin.Bottom;
+        double esquerda = Raiz.Margin.Left + (Raiz.ActualWidth - Barra.ActualWidth) / 2;
         double altura = Math.Max(Barra.ActualHeight, 1);
         return new RECT
         {
-            Left = (int)(esquerda * dpi.DpiScaleX),
-            Right = (int)((esquerda + Barra.ActualWidth) * dpi.DpiScaleX),
-            Top = (int)((base0 - altura) * dpi.DpiScaleY),
-            Bottom = (int)((Top + ActualHeight) * dpi.DpiScaleY)
+            Left = janela.Left + (int)(esquerda * dpi.DpiScaleX),
+            Right = janela.Left + (int)((esquerda + Barra.ActualWidth) * dpi.DpiScaleX),
+            Top = janela.Bottom - (int)((Barra.Margin.Bottom + altura) * dpi.DpiScaleY),
+            Bottom = janela.Bottom
         };
     }
 
@@ -93,8 +93,12 @@ public partial class DockWindow
     private static bool JanelaVisivelNormal(IntPtr janela) =>
         NativeMethods.IsWindowVisible(janela) && !NativeMethods.IsIconic(janela);
 
-    private bool HaJanelaAberta() =>
-        _fixados.Concat(_abertos).SelectMany(e => e.Janelas).Any(JanelaVisivelNormal);
+    private bool HaJanelaAberta()
+    {
+        var meuMonitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        return _fixados.Concat(_abertos).SelectMany(e => e.Janelas).Any(j =>
+            JanelaVisivelNormal(j) && NativeMethods.MonitorFromWindow(j, NativeMethods.MONITOR_DEFAULTTONEAREST) == meuMonitor);
+    }
 
     private bool JanelaCobreABarra()
     {

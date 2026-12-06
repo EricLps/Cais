@@ -93,38 +93,7 @@ public partial class DockWindow
         menu.Items.Add(new Separator());
 
         var sair = new MenuItem { Header = "Sair" };
-        sair.Click += (_, _) => Sair();
+        sair.Click += (_, _) => _gerenciador.Sair();
         menu.Items.Add(sair);
-    }
-
-    private async Task ConfigurarCidadeAsync()
-    {
-        if (_clima == null) return;
-
-        var cidade = DialogoTexto.Pedir("Cidade do clima", "Digite o nome da cidade (ex.: São Paulo):", Config.Cidade);
-        if (string.IsNullOrWhiteSpace(cidade)) return;
-
-        if (await _clima.TrocarCidadeAsync(cidade))
-        {
-            Config.Cidade = cidade;
-            _configService.Salvar();
-        }
-        else
-        {
-            MessageBox.Show($"Não foi possível encontrar \"{cidade}\" (ou está sem internet).",
-                "Cais — Clima", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void AbrirPastaDeConfiguracoes()
-    {
-        Directory.CreateDirectory(ConfigService.Pasta);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{ConfigService.Pasta}\"") { UseShellExecute = true });
-    }
-
-    private void Sair()
-    {
-        BarraTarefaService.Restaurar();
-        Application.Current.Shutdown();
     }
 }

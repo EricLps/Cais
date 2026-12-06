@@ -6,7 +6,8 @@ namespace Cais.Services;
 /// <summary>Detecta se o app em primeiro plano está em tela cheia (jogo, vídeo).</summary>
 internal static class TelaCheiaService
 {
-    public static bool EmTelaCheia(IntPtr primeiroPlano, IntPtr minhaJanela)
+    /// <param name="meuMonitor">Só conta se a janela em tela cheia estiver neste monitor (várias barras, uma por monitor).</param>
+    public static bool EmTelaCheia(IntPtr primeiroPlano, IntPtr minhaJanela, IntPtr meuMonitor)
     {
         if (primeiroPlano == IntPtr.Zero || primeiroPlano == minhaJanela)
             return false;
@@ -29,6 +30,9 @@ internal static class TelaCheiaService
             return false;
 
         var monitor = NativeMethods.MonitorFromWindow(primeiroPlano, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        if (monitor != meuMonitor)
+            return false;
+
         var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
         if (!NativeMethods.GetMonitorInfo(monitor, ref info))
             return false;

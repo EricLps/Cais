@@ -188,7 +188,7 @@ public partial class DockWindow
         posicaoConfig = Math.Clamp(posicaoConfig, 0, Config.Fixados.Count);
         Config.Fixados.Insert(posicaoConfig, new ItemFixado { Caminho = caminho });
         _configService.Salvar();
-        Atualizar();
+        _gerenciador.Atualizar();
         return true;
     }
 
@@ -204,13 +204,13 @@ public partial class DockWindow
         Config.Fixados.Insert(Math.Clamp(destino, 0, Config.Fixados.Count), item);
 
         _configService.Salvar();
-        Atualizar();
+        _gerenciador.Atualizar();
     }
 
     private void RemoverFixado(string chave)
     {
         if (Config.Fixados.RemoveAll(i => ChaveDoItem(i) == chave) == 0) return;
         _configService.Salvar();
-        Atualizar();
+        _gerenciador.Atualizar();
     }
 }

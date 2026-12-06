@@ -7,7 +7,7 @@ namespace Cais;
 public partial class App : Application
 {
     private static Mutex? _mutexInstanciaUnica;
-    private DockWindow? _dock;
+    private GerenciadorDocks? _gerenciador;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -30,13 +30,14 @@ public partial class App : Application
         Resources["PincelDestaque"] = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(vidro.R, vidro.G, vidro.B));
 
-        _dock = new DockWindow();
-        _dock.Show();
+        _gerenciador = new GerenciadorDocks(Dispatcher);
+        _gerenciador.Iniciar();
         MemoriaService.Iniciar();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _gerenciador?.Encerrar();
         try
         {
             _mutexInstanciaUnica?.ReleaseMutex();

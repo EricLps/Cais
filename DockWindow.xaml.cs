@@ -15,10 +15,8 @@ namespace Cais;
 
 public partial class DockWindow : Window
 {
-    private readonly ConfigService _configService = ConfigService.Carregar();
-    private readonly EntradasService _entradasService = new();
+    private readonly GerenciadorDocks _gerenciador;
     private readonly Dictionary<string, SlotApp> _slots = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly Border _separador = new()
     {
         Width = 1,
@@ -35,8 +33,9 @@ public partial class DockWindow : Window
     private readonly AreaReservadaService _areaReservada = new();
     private readonly HashSet<SlotApp> _saindo = new();
 
-    private ClimaService? _clima;
-    private VolumeService? _volume;
+    private ConfigService _configService => _gerenciador.ConfigService;
+    private ClimaService _clima => _gerenciador.Clima;
+    private VolumeService _volume => _gerenciador.Volume;
     private WidgetClima? _widgetClima;
     private WidgetRelogio? _widgetRelogio;
     private WidgetVolume? _widgetVolume;
@@ -44,8 +43,13 @@ public partial class DockWindow : Window
 
     private CaisConfig Config => _configService.Config;
 
-    public DockWindow()
+    /// <summary>Monitor em que esta barra aparece.</summary>
+    internal MonitorCais Monitor { get; private set; }
+
+    internal DockWindow(GerenciadorDocks gerenciador, MonitorCais monitor)
     {
+        _gerenciador = gerenciador;
+        Monitor = monitor;
         InitializeComponent();
 
         _ampliacao = new AmpliacaoController(PainelApps);
@@ -67,7 +71,6 @@ public partial class DockWindow : Window
         DpiChanged += (_, _) => Reposicionar();
         Closed += AoFechar;
         SystemParameters.StaticPropertyChanged += AoMudarParametroDoSistema;
-        _timer.Tick += (_, _) => Atualizar();
     }
 
     // ---------- janela: não pode roubar foco nem aparecer no Alt+Tab ----------
@@ -80,7 +83,21 @@ public partial class DockWindow : Window
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(estilo));
 
         HwndSource.FromHwnd(_hwnd)?.AddHook(ProcessarMensagem);
+
+        // A janela já nasce no monitor certo (o WPF ajusta o DPI ao chegar lá).
+        NativeMethods.SetWindowPos(_hwnd, IntPtr.Zero, Monitor.Limites.Left + 40, Monitor.Limites.Top + 40, 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
     }
+
+    /// <summary>O monitor mudou de posição ou resolução.</summary>
+    internal void AtualizarMonitor(MonitorCais monitor)
+    {
+        Monitor = monitor;
+        Reposicionar();
+    }
+
+    /// <summary>Faz a próxima atualização refazer todos os slots (ex.: depois de mudar o tamanho).</summary>
+    internal void ForcarRecriar() => _assinaturaEstrutura = "";
 
     private static IntPtr ProcessarMensagem(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool tratado)
     {
@@ -95,44 +112,34 @@ public partial class DockWindow : Window
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
         AplicarAparencia();
-        if (Config.OcultarBarraTarefas)
-            BarraTarefaService.OcultarAutomaticamente(true);
         CriarWidgets();
-        Atualizar();
+        var (fixados, abertos) = _gerenciador.EntradasAtuais();
+        Atualizar(fixados, abertos);
         Reposicionar();
-        _timer.Start();
     }
 
     private void AoFechar(object? sender, EventArgs e)
     {
-        _timer.Stop();
         SystemParameters.StaticPropertyChanged -= AoMudarParametroDoSistema;
         _areaReservada.Liberar();
-        BarraTarefaService.Restaurar();
-        _clima?.Dispose();
-        _volume?.Dispose();
     }
 
     // ---------- widgets ----------
 
     private void CriarWidgets()
     {
-        _clima = new ClimaService(Config.Cidade);
-        _volume = new VolumeService(Dispatcher);
-
         _widgetClima = new WidgetClima(_clima);
         _widgetRelogio = new WidgetRelogio();
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
-        _widgetVolume.SairSolicitado += Sair;
+        _widgetVolume.SairSolicitado += _gerenciador.Sair;
 
         PainelWidgets.Margin = new Thickness(6, 0, 0, 0);
         PainelWidgets.Children.Add(_widgetClima);
         PainelWidgets.Children.Add(_widgetRelogio);
         PainelWidgets.Children.Add(_widgetVolume);
 
-        _clima.Iniciar();
         AplicarAparencia();
     }
 
@@ -187,31 +194,7 @@ public partial class DockWindow : Window
     }
 
     /// <summary>Abre a janela de configurações (opcionalmente já em uma página).</summary>
-    private void AbrirOpcoes(string? pagina = null) =>
-        JanelaConfiguracoes.Abrir(new ContextoConfiguracoes
-        {
-            Config = Config,
-            Aplicar = AplicarAparencia,
-            Salvar = _configService.Salvar,
-            RecriarIcones = RecriarIcones,
-            AlterarCidade = ConfigurarCidadeAsync,
-            AbrirPastaDeConfiguracoes = AbrirPastaDeConfiguracoes,
-            SubstituirBarraDeTarefas = substituir =>
-            {
-                Config.OcultarBarraTarefas = substituir;
-                Config.ReservarEspaco = substituir;
-                BarraTarefaService.OcultarAutomaticamente(substituir);
-                _configService.Salvar();
-                AplicarAreaReservada();
-            }
-        }, pagina);
-
-    /// <summary>Reconstrói os ícones (ex.: depois de mudar o tamanho).</summary>
-    public void RecriarIcones()
-    {
-        _assinaturaEstrutura = "";
-        Atualizar();
-    }
+    private void AbrirOpcoes(string? pagina = null) => _gerenciador.AbrirConfiguracoes(pagina);
 
     /// <summary>
     /// Com a ampliação ligada, reserva na janela o espaço em que a barra vai crescer, para a janela
@@ -261,14 +244,10 @@ public partial class DockWindow : Window
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
-            var monitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
-            if (!NativeMethods.GetMonitorInfo(monitor, ref info)) return;
-
             double natural = Barra.Child is FrameworkElement conteudo ? conteudo.DesiredSize.Height : 0;
             // conteúdo + padding (8+8) + borda (2) + margem de baixo (8) + respiro (4)
             int alturaPx = (int)Math.Ceiling((natural + 18 + 8 + 4) * VisualTreeHelper.GetDpi(this).DpiScaleY);
-            _areaReservada.Reservar(_hwnd, info.rcMonitor, alturaPx);
+            _areaReservada.Reservar(_hwnd, Monitor.Limites, alturaPx);
             Reposicionar();
         });
     }
@@ -281,29 +260,24 @@ public partial class DockWindow : Window
             Dispatcher.BeginInvoke(Reposicionar);
     }
 
-    /// <summary>Centraliza embaixo, colada na parte de baixo da área de trabalho.</summary>
+    /// <summary>Centraliza embaixo no monitor desta barra, colada na parte de baixo da área disponível.</summary>
     private void Reposicionar()
     {
-        if (!IsLoaded || ActualWidth <= 0)
+        if (!IsLoaded || ActualWidth <= 0 || _hwnd == IntPtr.Zero)
             return;
 
-        RECT area;
-        if (Config.OcultarBarraTarefas || Config.ReservarEspaco)
-        {
-            // Sem a barra do Windows (ou com o espaço reservado por nós), a referência é o monitor inteiro.
-            var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
-            var monitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
-            if (!NativeMethods.GetMonitorInfo(monitor, ref info)) return;
-            area = info.rcMonitor;
-        }
-        else if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out area, 0))
-        {
-            return;
-        }
+        // Pega os números atuais do monitor (a resolução e a área de trabalho podem ter mudado).
+        var atual = MonitoresService.Listar().FirstOrDefault(m => m.Nome.Equals(Monitor.Nome, StringComparison.OrdinalIgnoreCase));
+        if (atual != null) Monitor = atual;
+
+        // Sem a barra do Windows (ou com o espaço reservado por nós), a referência é o monitor inteiro.
+        var area = Config.OcultarBarraTarefas || Config.ReservarEspaco ? Monitor.Limites : Monitor.AreaDeTrabalho;
 
         var dpi = VisualTreeHelper.GetDpi(this);
-        Left = ((area.Left + area.Right) / 2.0) / dpi.DpiScaleX - ActualWidth / 2;
-        Top = area.Bottom / dpi.DpiScaleY - ActualHeight;
+        int largura = (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX);
+        int altura = (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY);
+        NativeMethods.SetWindowPos(_hwnd, IntPtr.Zero, (area.Left + area.Right) / 2 - largura / 2, area.Bottom - altura, 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
     }
 
     // ---------- ciclo de atualização (a cada ~500 ms) ----------
@@ -314,7 +288,8 @@ public partial class DockWindow : Window
         return Color.FromRgb(c.R, c.G, c.B);
     }
 
-    private void Atualizar()
+    /// <summary>Recebe a lista de apps montada pelo gerenciador e atualiza esta barra.</summary>
+    internal void Atualizar(List<EntradaDock> fixados, List<EntradaDock> abertos)
     {
         try
         {
@@ -322,7 +297,8 @@ public partial class DockWindow : Window
             if (_emTelaCheia)
                 return; // escondida: não gasta tempo reconstruindo
 
-            (_fixados, _abertos) = _entradasService.Construir(Config);
+            _fixados = fixados;
+            _abertos = abertos;
             AvaliarVisibilidade();
 
             var assinatura = string.Join('|', _fixados.Concat(_abertos).Select(e => e.Chave)) + "#" + Config.TamanhoIcone;
@@ -358,7 +334,8 @@ public partial class DockWindow : Window
 
     private void AtualizarTelaCheia()
     {
-        bool cheia = TelaCheiaService.EmTelaCheia(NativeMethods.GetForegroundWindow(), _hwnd);
+        bool cheia = TelaCheiaService.EmTelaCheia(NativeMethods.GetForegroundWindow(), _hwnd,
+            NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST));
         if (cheia == _emTelaCheia) return;
 
         _emTelaCheia = cheia;
