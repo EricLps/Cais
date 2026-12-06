@@ -19,6 +19,8 @@ internal sealed class ContextoConfiguracoes
     public required Action AbrirPastaDeConfiguracoes { get; init; }
     /// <summary>Esconde a barra do Windows e reserva o espaço dela para a Cais (ou desfaz).</summary>
     public required Action<bool> SubstituirBarraDeTarefas { get; init; }
+    /// <summary>Todos os subícones disponíveis (nome e id) para a página de subícones.</summary>
+    public required IReadOnlyList<Cais.Widgets.Subicones.Subicone> Subicones { get; init; }
 }
 
 /// <summary>Uma opção do menu de marcação. <see cref="AoMudar"/> devolve false para recusar a mudança.</summary>

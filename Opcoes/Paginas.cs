@@ -205,6 +205,39 @@ internal static class Paginas
         c.Contexto.Aplicar();
     }
 
+    // ---------- Subícones ----------
+
+    public static void Subicones(Construtor c)
+    {
+        c.TituloDaPagina("Subícones", "Atalhos rápidos que ficam na barra, como silenciar o microfone.");
+
+        c.Secao("Como aparecem");
+        c.Fichas(new List<(string, bool, Action)>
+        {
+            ("Fileira de ícones", c.Config.ModoSubicones == ModoSubicones.Fileira, () => MudarModoSubicones(c, ModoSubicones.Fileira)),
+            ("Botão com painel", c.Config.ModoSubicones == ModoSubicones.Painel, () => MudarModoSubicones(c, ModoSubicones.Painel)),
+        });
+        c.Texto("Na fileira, cada atalho fica visível na barra. No painel, um único botão abre todos juntos.");
+
+        c.Secao("Atalhos na barra");
+        var ativos = new HashSet<string>(c.Config.Subicones, StringComparer.OrdinalIgnoreCase);
+        c.MenuDeMarcacao("Nenhum atalho", c.Contexto.Subicones.Select(subicone => new OpcaoMarcavel(
+            subicone.Nome, ativos.Contains(subicone.Id), marcar =>
+            {
+                if (marcar) ativos.Add(subicone.Id); else ativos.Remove(subicone.Id);
+                c.Config.Subicones = c.Contexto.Subicones.Where(s => ativos.Contains(s.Id)).Select(s => s.Id).ToList();
+                c.Contexto.Aplicar();
+                return true;
+            })).ToList());
+    }
+
+    private static void MudarModoSubicones(Construtor c, ModoSubicones modo)
+    {
+        c.Config.ModoSubicones = modo;
+        c.Contexto.Aplicar();
+        c.Recarregar();
+    }
+
     // ---------- Widgets ----------
 
     public static void Widgets(Construtor c)

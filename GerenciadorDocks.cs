@@ -131,6 +131,7 @@ internal sealed class GerenciadorDocks
         JanelaConfiguracoes.Abrir(new ContextoConfiguracoes
         {
             Config = Config,
+            Subicones = Subicones.Todos,
             Aplicar = AplicarTodas,
             Salvar = ConfigService.Salvar,
             RecriarIcones = RecriarIcones,
