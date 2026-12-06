@@ -3,7 +3,8 @@ using Cais.Native;
 
 namespace Cais.Services;
 
-internal sealed record JanelaInfo(IntPtr Hwnd, string ExePath, string Titulo);
+/// <param name="AppId">AppUserModelID, só para apps da Store/empacotados (usado para buscar o ícone certo).</param>
+internal sealed record JanelaInfo(IntPtr Hwnd, string ExePath, string Titulo, string? AppId = null);
 
 /// <summary>Enumera as janelas "de barra de tarefas" e descobre o .exe de cada uma.</summary>
 internal sealed class JanelasService
@@ -76,7 +77,9 @@ internal sealed class JanelasService
 
         var titulo = new StringBuilder(tamTitulo + 1);
         NativeMethods.GetWindowText(hwnd, titulo, titulo.Capacity);
-        return new JanelaInfo(hwnd, exe, titulo.ToString());
+        // Apps empacotados (Store) não têm o ícone no .exe: ele vem do manifesto, achado pelo AppUserModelID.
+        string? appId = exe.Contains("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) ? AppIdService.Obter(hwnd) : null;
+        return new JanelaInfo(hwnd, exe, titulo.ToString(), appId);
     }
 
     private string? ExeDoAppDaStore(IntPtr hwndFrame, uint pidHost, Dictionary<uint, string?> pidsVistos)

@@ -77,7 +77,7 @@ internal sealed class EntradasService
                 Chave = "exe:" + exe.ToLowerInvariant(),
                 Nome = NomeCache.Obter(exe),
                 Exe = exe,
-                CaminhoIcone = exe,
+                CaminhoIcone = CaminhoDoIcone(exe, lista),
                 EmPrimeiroPlano = exePrimeiroPlano != null && exePrimeiroPlano.Equals(exe, StringComparison.OrdinalIgnoreCase)
             };
             entrada.Janelas.AddRange(lista.Select(a => a.Hwnd));
@@ -85,6 +85,13 @@ internal sealed class EntradasService
         }
 
         return (fixados, abertos);
+    }
+
+    /// <summary>Apps da Store usam o ícone do manifesto (shell:AppsFolder); os demais, o do .exe.</summary>
+    private static string CaminhoDoIcone(string exe, List<JanelaInfo> janelas)
+    {
+        var appId = janelas.Select(j => j.AppId).FirstOrDefault(id => !string.IsNullOrEmpty(id));
+        return appId != null ? "shell:AppsFolder\\" + appId : exe;
     }
 
     /// <summary>Cache de nomes amigáveis (ler a versão do arquivo é lento).</summary>

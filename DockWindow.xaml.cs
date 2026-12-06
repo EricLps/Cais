@@ -373,6 +373,9 @@ public partial class DockWindow : Window
 
             var caminhoIcone = entrada.CaminhoIcone ?? entrada.AlvoParaAbrir;
             var icone = caminhoIcone != null ? IconeService.Obter(caminhoIcone) : null;
+            // O ícone do manifesto pode falhar: cai para o do .exe.
+            if (icone == null && entrada.Exe != null && entrada.Exe != caminhoIcone)
+                icone = IconeService.Obter(entrada.Exe);
             slot.Atualizar(entrada, tamanho, icone, destaque);
             desejados.Add(slot);
         }
