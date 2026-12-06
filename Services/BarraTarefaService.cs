@@ -22,35 +22,6 @@ internal static class BarraTarefaService
 
     public static bool Substituindo => _substituindo;
 
-    /// <summary>
-    /// Em vez de esconder (SW_HIDE), deixa a barra do Windows transparente. Escondida de verdade ela some da
-    /// automação de interface; transparente continua legível, o que a bandeja da Cais precisa para listar os ícones.
-    /// </summary>
-    public static void DefinirModoInvisivel(bool invisivel)
-    {
-        if (_invisivel == invisivel) return;
-        _invisivel = invisivel;
-        if (_substituindo) MostrarBarras(false);
-    }
-
-    private static bool _invisivel;
-
-    private static void DefinirTransparencia(IntPtr barra, bool transparente)
-    {
-        long estilo = (long)NativeMethods.GetWindowLongPtr(barra, NativeMethods.GWL_EXSTYLE);
-        if (transparente)
-        {
-            if ((estilo & NativeMethods.WS_EX_LAYERED) == 0)
-                NativeMethods.SetWindowLongPtr(barra, NativeMethods.GWL_EXSTYLE, new IntPtr(estilo | NativeMethods.WS_EX_LAYERED));
-            NativeMethods.SetLayeredWindowAttributes(barra, 0, 0, NativeMethods.LWA_ALPHA);
-        }
-        else if ((estilo & NativeMethods.WS_EX_LAYERED) != 0)
-        {
-            NativeMethods.SetLayeredWindowAttributes(barra, 0, 255, NativeMethods.LWA_ALPHA);
-            NativeMethods.SetWindowLongPtr(barra, NativeMethods.GWL_EXSTYLE, new IntPtr(estilo & ~NativeMethods.WS_EX_LAYERED));
-        }
-    }
-
     /// <summary>Liga ou desliga a substituição da barra do Windows.</summary>
     public static void Substituir(bool ativar)
     {
@@ -80,15 +51,8 @@ internal static class BarraTarefaService
 
         foreach (var barra in Enumerar())
         {
-            if (_invisivel)
-            {
-                if (!NativeMethods.IsWindowVisible(barra)) NativeMethods.ShowWindow(barra, NativeMethods.SW_SHOW);
-                DefinirTransparencia(barra, true);
-            }
-            else if (NativeMethods.IsWindowVisible(barra))
-            {
+            if (NativeMethods.IsWindowVisible(barra))
                 NativeMethods.ShowWindow(barra, NativeMethods.SW_HIDE);
-            }
         }
     }
 
@@ -110,7 +74,6 @@ internal static class BarraTarefaService
     public static void RestaurarForcado()
     {
         _substituindo = false;
-        _invisivel = false;
         MostrarBarras(true);
         var barra = NativeMethods.FindWindow("Shell_TrayWnd", null);
         if (barra == IntPtr.Zero) return;
@@ -136,10 +99,7 @@ internal static class BarraTarefaService
     private static void MostrarBarras(bool mostrar)
     {
         foreach (var barra in Enumerar())
-        {
-            DefinirTransparencia(barra, !mostrar && _invisivel);
-            NativeMethods.ShowWindow(barra, mostrar || _invisivel ? NativeMethods.SW_SHOW : NativeMethods.SW_HIDE);
-        }
+            NativeMethods.ShowWindow(barra, mostrar ? NativeMethods.SW_SHOW : NativeMethods.SW_HIDE);
     }
 
     /// <summary>A barra principal e as dos outros monitores.</summary>
@@ -200,15 +160,12 @@ try {{ Wait-Process -Id $alvo -ErrorAction Stop }} catch {{ }}
 Add-Type -Namespace C -Name N -MemberDefinition '
 [DllImport(""user32.dll"", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
 [DllImport(""user32.dll"")] public static extern bool ShowWindow(IntPtr h, int n);
-[DllImport(""user32.dll"", EntryPoint=""GetWindowLongPtrW"")] public static extern IntPtr GetL(IntPtr h, int i);
-[DllImport(""user32.dll"", EntryPoint=""SetWindowLongPtrW"")] public static extern IntPtr SetL(IntPtr h, int i, IntPtr v);
-[DllImport(""user32.dll"")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint k, byte a, uint f);
 [DllImport(""shell32.dll"")] public static extern UIntPtr SHAppBarMessage(uint m, ref AB d);
 [StructLayout(LayoutKind.Sequential)] public struct RC {{ public int l, t, r, b; }}
 [StructLayout(LayoutKind.Sequential)] public struct AB {{ public uint cb; public IntPtr hw; public uint cm; public uint ed; public RC rc; public IntPtr lp; }}'
 foreach ($c in 'Shell_TrayWnd','Shell_SecondaryTrayWnd') {{
   $h = [IntPtr]::Zero
-  while (($h = [C.N]::FindWindowEx([IntPtr]::Zero, $h, $c, $null)) -ne [IntPtr]::Zero) {{ [void][C.N]::ShowWindow($h, 5); [void][C.N]::SetLayeredWindowAttributes($h, 0, 255, 2); $e = [C.N]::GetL($h, -20).ToInt64(); [void][C.N]::SetL($h, -20, [IntPtr]($e -band -524289)) }}
+  while (($h = [C.N]::FindWindowEx([IntPtr]::Zero, $h, $c, $null)) -ne [IntPtr]::Zero) {{ [void][C.N]::ShowWindow($h, 5) }}
 }}
 $principal = [C.N]::FindWindowEx([IntPtr]::Zero, [IntPtr]::Zero, 'Shell_TrayWnd', $null)
 $d = New-Object 'C.N+AB'
