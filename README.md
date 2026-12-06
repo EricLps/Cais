@@ -62,7 +62,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Botão direito na barra → **Configurações…** (ou botão direito no volume → **Configurações**). Menu lateral com as páginas:
 
-- **Aparência:** tamanho dos ícones, opacidade do fundo, cantos arredondados e animações de entrada e saída.
+- **Aparência:** tamanho dos ícones (limitado sozinho pela resolução do monitor e reduzido se faltar espaço), opacidade do fundo, cantos arredondados e animações de entrada e saída.
 - **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
 - **Exibição:** menu para marcar em quais monitores a barra aparece (uma barra completa em cada) e regras combináveis para ocultá-la: sempre escondida, janela cobrindo, janela maximizada, qualquer app aberto ou tela cheia, com opção de trazer de volta encostando o mouse na borda.
 - **Widgets:** mostrar ou ocultar clima, relógio, música e volume, e trocar a cidade do clima.
