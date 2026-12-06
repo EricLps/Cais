@@ -255,6 +255,11 @@ internal static class Paginas
             c.Config.MostrarRelogio = v;
             c.Contexto.Aplicar();
         }, "Hora com segundos e a data.");
+        c.Chave("Música", c.Config.MostrarMidia, v =>
+        {
+            c.Config.MostrarMidia = v;
+            c.Contexto.Aplicar();
+        }, "Faixa que está tocando (Spotify, navegador...) com capa e controles. Só aparece enquanto há mídia.");
         c.Chave("Volume", c.Config.MostrarVolume, v =>
         {
             c.Config.MostrarVolume = v;
