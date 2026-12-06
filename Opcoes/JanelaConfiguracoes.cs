@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Cais.Services;
 using Cais.Widgets;
 
 namespace Cais.Opcoes;
@@ -37,6 +38,7 @@ internal sealed class JanelaConfiguracoes : Window
         _contexto = contexto;
 
         Title = "Cais — Configurações";
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Cais.ico"));
         Width = 820;
         Height = 620;
         MinWidth = 660;
@@ -95,6 +97,9 @@ internal sealed class JanelaConfiguracoes : Window
         }
         _aberta = new JanelaConfiguracoes(contexto, pagina);
         _aberta.Show();
+        // A dock não é ativável, então o Windows não deixa a janela nova tomar o foco sozinho
+        // (ela ficaria só piscando na barra de tarefas): força a ativação.
+        AtivadorJanelas.Ativar(new System.Windows.Interop.WindowInteropHelper(_aberta).Handle);
     }
 
     private Border CriarItemDoMenu(Pagina pagina, int indice)

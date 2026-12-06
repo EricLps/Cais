@@ -9,6 +9,7 @@
     <AssemblyName>Cais</AssemblyName>
     <RootNamespace>Cais</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Cais.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <Authors>Eric Lopes Winkelmann</Authors>
     <Product>Cais</Product>
@@ -20,6 +21,10 @@
     <TieredPGO>false</TieredPGO>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Cais.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
