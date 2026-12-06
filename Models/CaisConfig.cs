@@ -6,20 +6,6 @@ internal sealed class ItemFixado
     public string Caminho { get; set; } = "";
 }
 
-/// <summary>Quando a barra aparece.</summary>
-[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
-internal enum ModoVisibilidade
-{
-    /// <summary>Sempre à mostra.</summary>
-    Sempre,
-    /// <summary>Some sozinha e reaparece ao encostar o mouse na borda de baixo.</summary>
-    Automatico,
-    /// <summary>Some quando uma janela cobre a área da barra; aparece de novo na área de trabalho.</summary>
-    QuandoCobre,
-    /// <summary>Só aparece na área de trabalho (sem nenhum app aberto na frente).</summary>
-    SoAreaDeTrabalho
-}
-
 /// <summary>Configuração persistida em %APPDATA%\Cais\config.json.</summary>
 internal sealed class CaisConfig
 {
@@ -32,7 +18,24 @@ internal sealed class CaisConfig
     // ---- exibição ----
     /// <summary>Nomes dos monitores (ex.: \.\DISPLAY2) em que a barra aparece. Vazio = só o principal.</summary>
     public List<string> Monitores { get; set; } = new();
-    public ModoVisibilidade Visibilidade { get; set; } = ModoVisibilidade.Sempre;
+
+    // Regras para esconder a barra: valem juntas (basta uma delas acontecer para a barra descer).
+    /// <summary>A barra fica escondida o tempo todo e só aparece quando o mouse chama.</summary>
+    public bool OcultarSempre { get; set; } = false;
+    /// <summary>Esconde quando uma janela cobre a área da barra.</summary>
+    public bool OcultarAoCobrir { get; set; } = false;
+    /// <summary>Esconde quando há uma janela maximizada no monitor.</summary>
+    public bool OcultarComMaximizada { get; set; } = false;
+    /// <summary>Esconde quando há qualquer app aberto na frente (só aparece na área de trabalho).</summary>
+    public bool OcultarComQualquerApp { get; set; } = false;
+    /// <summary>Esconde quando um app está em tela cheia (jogo, vídeo).</summary>
+    public bool OcultarEmTelaCheia { get; set; } = true;
+    /// <summary>Encostar o mouse na borda de baixo traz a barra de volta.</summary>
+    public bool RevelarComMouse { get; set; } = true;
+
+    /// <summary>Alguma regra que faz a barra descer (a tela cheia não conta: é passageira).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool TemRegrasDeOcultar => OcultarSempre || OcultarAoCobrir || OcultarComMaximizada || OcultarComQualquerApp;
     /// <summary>Janelas maximizadas param acima da barra (só vale com a barra do Windows oculta e a Cais sempre visível).</summary>
     public bool ReservarEspaco { get; set; } = false;
 

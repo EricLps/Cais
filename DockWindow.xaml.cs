@@ -235,7 +235,7 @@ public partial class DockWindow : Window
     {
         if (_hwnd == IntPtr.Zero) return;
 
-        if (!(Config.ReservarEspaco && Config.Visibilidade == ModoVisibilidade.Sempre))
+        if (!(Config.ReservarEspaco && !Config.TemRegrasDeOcultar))
         {
             _areaReservada.Liberar();
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Reposicionar);
@@ -334,7 +334,7 @@ public partial class DockWindow : Window
 
     private void AtualizarTelaCheia()
     {
-        bool cheia = TelaCheiaService.EmTelaCheia(NativeMethods.GetForegroundWindow(), _hwnd,
+        bool cheia = Config.OcultarEmTelaCheia && TelaCheiaService.EmTelaCheia(NativeMethods.GetForegroundWindow(), _hwnd,
             NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST));
         if (cheia == _emTelaCheia) return;
 

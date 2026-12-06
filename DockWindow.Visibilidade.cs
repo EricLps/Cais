@@ -9,7 +9,7 @@ using Cais.Widgets;
 
 namespace Cais;
 
-// Visibilidade da barra: sempre, automática, quando uma janela cobre ou só na área de trabalho.
+// Visibilidade da barra: regras combináveis (sempre escondida, janela cobre, maximizada, qualquer app).
 public partial class DockWindow
 {
     private const int FolgaDoMouseEmPx = 14;
@@ -29,7 +29,7 @@ public partial class DockWindow
     /// <summary>Liga o relógio rápido do mouse só quando algum modo de ocultar está ativo.</summary>
     private void AplicarVisibilidade()
     {
-        if (Config.Visibilidade == ModoVisibilidade.Sempre)
+        if (!Config.TemRegrasDeOcultar)
         {
             _timerMouse.Stop();
             DefinirOculta(false);
@@ -43,24 +43,20 @@ public partial class DockWindow
 
     private void AvaliarVisibilidade()
     {
-        var modo = Config.Visibilidade;
-        if (modo == ModoVisibilidade.Sempre || !IsLoaded)
+        if (!Config.TemRegrasDeOcultar || !IsLoaded)
             return;
 
         var agora = DateTime.UtcNow;
         // Menus abertos e o mixer contam como "usando a barra": ela não some por baixo deles.
-        if (MouseNaBarra() || InputManager.Current.IsInMenuMode || MixerWindow.Aberto)
+        if (InputManager.Current.IsInMenuMode || MixerWindow.Aberto || (Config.RevelarComMouse && MouseNaBarra()))
             _ultimaPresenca = agora;
 
         bool presente = (agora - _ultimaPresenca).TotalMilliseconds < AtrasoParaOcultarMs;
-        bool ocultar = modo switch
-        {
-            ModoVisibilidade.Automatico => !presente,
-            ModoVisibilidade.QuandoCobre => !presente && JanelaCobreABarra(),
-            ModoVisibilidade.SoAreaDeTrabalho => !presente && HaJanelaAberta(),
-            _ => false
-        };
-        DefinirOculta(ocultar);
+        bool regra = Config.OcultarSempre
+                     || (Config.OcultarAoCobrir && JanelaCobreABarra())
+                     || (Config.OcultarComMaximizada && HaJanelaMaximizada())
+                     || (Config.OcultarComQualquerApp && HaJanelaAberta());
+        DefinirOculta(regra && !presente);
     }
 
     /// <summary>Retângulo da barra em pixels de tela, sem depender da animação de ocultar.</summary>
@@ -98,6 +94,14 @@ public partial class DockWindow
         var meuMonitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
         return _fixados.Concat(_abertos).SelectMany(e => e.Janelas).Any(j =>
             JanelaVisivelNormal(j) && NativeMethods.MonitorFromWindow(j, NativeMethods.MONITOR_DEFAULTTONEAREST) == meuMonitor);
+    }
+
+    private bool HaJanelaMaximizada()
+    {
+        var meuMonitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        return _fixados.Concat(_abertos).SelectMany(e => e.Janelas).Any(j =>
+            JanelaVisivelNormal(j) && NativeMethods.IsZoomed(j)
+            && NativeMethods.MonitorFromWindow(j, NativeMethods.MONITOR_DEFAULTTONEAREST) == meuMonitor);
     }
 
     private bool JanelaCobreABarra()

@@ -187,22 +187,28 @@ internal static class Paginas
             }, monitor.Principal ? "Monitor principal do Windows." : null);
         }
 
-        c.Secao("Visibilidade");
-        var modos = new (string Nome, ModoVisibilidade Modo, string Descricao)[]
-        {
-            ("Sempre visível", ModoVisibilidade.Sempre, "A barra fica sempre à mostra."),
-            ("Ocultar automaticamente", ModoVisibilidade.Automatico, "Some sozinha e reaparece ao encostar o mouse na borda de baixo."),
-            ("Ocultar quando uma janela cobre", ModoVisibilidade.QuandoCobre, "Some se uma janela está sobre a barra; volta na área de trabalho ou ao encostar o mouse."),
-            ("Só na área de trabalho", ModoVisibilidade.SoAreaDeTrabalho, "Aparece só sem apps abertos na frente; o mouse na borda de baixo a traz de volta."),
-        };
-        c.Fichas(modos.Select(m => (m.Nome, c.Config.Visibilidade == m.Modo, (Action)(() =>
-        {
-            c.Config.Visibilidade = m.Modo;
-            c.Contexto.Aplicar();
-            c.Contexto.Salvar();
-            c.Recarregar();
-        }))).ToList());
-        c.Texto(modos.First(m => m.Modo == c.Config.Visibilidade).Descricao);
+        c.Secao("Ocultar a barra");
+        c.Texto("Marque quando a barra deve descer. As regras valem juntas: basta uma delas acontecer.");
+        c.Chave("Ocultar sempre", c.Config.OcultarSempre, v => RegraDeOcultar(c, () => c.Config.OcultarSempre = v),
+            "Fica escondida o tempo todo e só aparece quando você chama com o mouse.");
+        c.Chave("Quando uma janela cobre a barra", c.Config.OcultarAoCobrir, v => RegraDeOcultar(c, () => c.Config.OcultarAoCobrir = v),
+            "Desce se uma janela está sobre a área da barra e volta na área de trabalho.");
+        c.Chave("Quando há uma janela maximizada", c.Config.OcultarComMaximizada, v => RegraDeOcultar(c, () => c.Config.OcultarComMaximizada = v),
+            "Desce enquanto houver uma janela maximizada no monitor.");
+        c.Chave("Quando há qualquer app aberto", c.Config.OcultarComQualquerApp, v => RegraDeOcultar(c, () => c.Config.OcultarComQualquerApp = v),
+            "A barra só aparece na área de trabalho, sem nenhum app aberto na frente.");
+        c.Chave("Em tela cheia", c.Config.OcultarEmTelaCheia, v => RegraDeOcultar(c, () => c.Config.OcultarEmTelaCheia = v),
+            "Some durante jogos e vídeos em tela cheia.");
+
+        c.Secao("Mostrar de novo");
+        c.Chave("Encostar o mouse na borda de baixo", c.Config.RevelarComMouse, v => RegraDeOcultar(c, () => c.Config.RevelarComMouse = v),
+            "Traz a barra de volta enquanto o mouse estiver ali.");
+    }
+
+    private static void RegraDeOcultar(Construtor c, Action alterar)
+    {
+        alterar();
+        c.Contexto.Aplicar();
     }
 
     // ---------- Widgets ----------
