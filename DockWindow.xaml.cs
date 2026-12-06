@@ -10,6 +10,7 @@ using Cais.Native;
 using Cais.Opcoes;
 using Cais.Services;
 using Cais.Widgets;
+using Cais.Widgets.Subicones;
 
 namespace Cais;
 
@@ -39,6 +40,7 @@ public partial class DockWindow : Window
     private WidgetClima? _widgetClima;
     private WidgetRelogio? _widgetRelogio;
     private WidgetVolume? _widgetVolume;
+    private WidgetSubicones? _widgetSubicones;
     private readonly AmpliacaoController _ampliacao;
 
     private CaisConfig Config => _configService.Config;
@@ -140,6 +142,9 @@ public partial class DockWindow : Window
         PainelWidgets.Children.Add(_widgetRelogio);
         PainelWidgets.Children.Add(_widgetVolume);
 
+        _widgetSubicones = new WidgetSubicones(() => _gerenciador.Subicones.Escolhidos(Config.Subicones));
+        PainelWidgets.Children.Add(_widgetSubicones);
+
         AplicarAparencia();
     }
 
@@ -149,6 +154,7 @@ public partial class DockWindow : Window
         _widgetClima?.AplicarTamanho(tamanho);
         _widgetRelogio?.AplicarTamanho(tamanho);
         _widgetVolume?.AplicarTamanho(tamanho);
+        _widgetSubicones?.AplicarTamanho(tamanho);
     }
 
     /// <summary>Retângulo do widget de volume em pixels de tela (o mixer abre acima dele).</summary>
@@ -185,6 +191,7 @@ public partial class DockWindow : Window
         if (_widgetClima != null) _widgetClima.Visibility = Config.MostrarClima ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetRelogio != null) _widgetRelogio.Visibility = Config.MostrarRelogio ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetVolume != null) _widgetVolume.Visibility = Config.MostrarVolume ? Visibility.Visible : Visibility.Collapsed;
+        _widgetSubicones?.Atualizar(Config.ModoSubicones);
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
         Barra.Padding = new Thickness(10, 8, 10, 8);
         PainelApps.Margin = new Thickness(0);

@@ -6,6 +6,7 @@ using Cais.Models;
 using Cais.Opcoes;
 using Cais.Services;
 using Cais.Widgets;
+using Cais.Widgets.Subicones;
 
 namespace Cais;
 
@@ -23,6 +24,8 @@ internal sealed class GerenciadorDocks
     public EntradasService Entradas { get; } = new();
     public ClimaService Clima { get; }
     public VolumeService Volume { get; }
+    public MicrofoneService Microfone { get; }
+    public CatalogoSubicones Subicones { get; }
 
     public CaisConfig Config => ConfigService.Config;
 
@@ -31,6 +34,8 @@ internal sealed class GerenciadorDocks
         _ui = ui;
         Clima = new ClimaService(Config.Cidade);
         Volume = new VolumeService(ui);
+        Microfone = new MicrofoneService(ui);
+        Subicones = new CatalogoSubicones(Volume, Microfone);
     }
 
     public void Iniciar()
@@ -56,6 +61,7 @@ internal sealed class GerenciadorDocks
         BarraTarefaService.Restaurar();
         Clima.Dispose();
         Volume.Dispose();
+        Microfone.Dispose();
     }
 
     private void AoMudarMonitores(object? sender, EventArgs e) => _ui.BeginInvoke(SincronizarMonitores);
