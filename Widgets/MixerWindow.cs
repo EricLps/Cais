@@ -17,6 +17,9 @@ namespace Cais.Widgets;
 internal sealed class MixerWindow : Window
 {
     private static MixerWindow? _aberta;
+    /// <summary>O mixer está aberto (a barra não deve se esconder por baixo dele).</summary>
+    public static bool Aberto => _aberta != null;
+
     private static DateTime _fechadaEm = DateTime.MinValue;
 
     private readonly VolumeService _volume;

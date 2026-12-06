@@ -56,6 +56,7 @@ public partial class DockWindow : Window
             Barra.Padding = new Thickness(10, 8 + acima, 10, 8);
             PainelApps.Margin = new Thickness(0, 0, lados, 0);
         };
+        IniciarVisibilidade();
         IniciarArrastar();
         IniciarMenus();
 
@@ -162,6 +163,7 @@ public partial class DockWindow : Window
         _ampliacao.EscalaMaxima = Config.EscalaAmpliacao;
         _ampliacao.AlcanceEmSlots = Config.AlcanceAmpliacao;
         _ampliacao.Amortecimento = Config.AmortecimentoAmpliacao;
+        AplicarVisibilidade();
         _ampliacao.ExpansaoVertical = Config.ExpansaoVerticalBarra;
         _ampliacao.ExpansaoLateral = Config.ExpansaoLateralBarra;
         _ampliacao.Ativa = Config.Ampliacao;
@@ -276,6 +278,7 @@ public partial class DockWindow : Window
                 return; // escondida: não gasta tempo reconstruindo
 
             (_fixados, _abertos) = _entradasService.Construir(Config);
+            AvaliarVisibilidade();
 
             var assinatura = string.Join('|', _fixados.Concat(_abertos).Select(e => e.Chave)) + "#" + Config.TamanhoIcone;
             if (assinatura != _assinaturaEstrutura)

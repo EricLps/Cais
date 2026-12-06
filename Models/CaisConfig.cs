@@ -6,6 +6,20 @@ internal sealed class ItemFixado
     public string Caminho { get; set; } = "";
 }
 
+/// <summary>Quando a barra aparece.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+internal enum ModoVisibilidade
+{
+    /// <summary>Sempre à mostra.</summary>
+    Sempre,
+    /// <summary>Some sozinha e reaparece ao encostar o mouse na borda de baixo.</summary>
+    Automatico,
+    /// <summary>Some quando uma janela cobre a área da barra; aparece de novo na área de trabalho.</summary>
+    QuandoCobre,
+    /// <summary>Só aparece na área de trabalho (sem nenhum app aberto na frente).</summary>
+    SoAreaDeTrabalho
+}
+
 /// <summary>Configuração persistida em %APPDATA%\Cais\config.json.</summary>
 internal sealed class CaisConfig
 {
@@ -14,6 +28,9 @@ internal sealed class CaisConfig
     public int TamanhoIcone { get; set; } = 56;
     public bool Ampliacao { get; set; } = false;
     public bool OcultarBarraTarefas { get; set; } = false;
+
+    // ---- exibição ----
+    public ModoVisibilidade Visibilidade { get; set; } = ModoVisibilidade.Sempre;
 
     // ---- widgets ----
     public bool MostrarClima { get; set; } = true;
