@@ -37,6 +37,17 @@ internal struct APPBARDATA
     public IntPtr lParam;
 }
 
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal struct MONITORINFOEX
+{
+    public int cbSize;
+    public RECT rcMonitor;
+    public RECT rcWork;
+    public uint dwFlags;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+    public string szDevice;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 internal struct BITMAP
 {
@@ -108,6 +119,20 @@ internal static class NativeMethods
     public const int ABS_ALWAYSONTOP = 0x2;
 
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    public delegate bool MonitorEnumProc(IntPtr monitor, IntPtr hdc, ref RECT rect, IntPtr dados);
+
+    public const uint MONITORINFOF_PRIMARY = 1;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr recorte, MonitorEnumProc callback, IntPtr dados);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetMonitorInfoEx(IntPtr monitor, ref MONITORINFOEX info);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr MonitorFromPoint(POINT ponto, uint flags);
 
     // ---- user32: janelas ----
     [DllImport("user32.dll")]

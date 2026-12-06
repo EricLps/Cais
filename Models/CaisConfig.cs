@@ -30,6 +30,8 @@ internal sealed class CaisConfig
     public bool OcultarBarraTarefas { get; set; } = false;
 
     // ---- exibição ----
+    /// <summary>Nomes dos monitores (ex.: \.\DISPLAY2) em que a barra aparece. Vazio = só o principal.</summary>
+    public List<string> Monitores { get; set; } = new();
     public ModoVisibilidade Visibilidade { get; set; } = ModoVisibilidade.Sempre;
     /// <summary>Janelas maximizadas param acima da barra (só vale com a barra do Windows oculta e a Cais sempre visível).</summary>
     public bool ReservarEspaco { get; set; } = false;
