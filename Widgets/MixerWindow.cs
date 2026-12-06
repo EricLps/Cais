@@ -307,7 +307,10 @@ internal sealed class MixerWindow : Window
 
     private void PosicionarAcimaDoWidget()
     {
-        if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out var area, 0)) return;
+        // A área de trabalho é a do monitor onde o widget está (a barra pode estar em outro monitor).
+        var monitor = MonitoresService.DoPonto((_ancora.Left + _ancora.Right) / 2, _ancora.Top);
+        if (monitor == null) return;
+        var area = monitor.AreaDeTrabalho;
 
         var dpi = VisualTreeHelper.GetDpi(this);
         int largura = (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX);
