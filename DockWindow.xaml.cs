@@ -272,6 +272,41 @@ public partial class DockWindow : Window
             Dispatcher.BeginInvoke(Reposicionar);
     }
 
+    private double _escalaLargura = 1;
+
+    /// <summary>Os widgets mudam de largura sozinhos (música aparece, relógio...): reconfere a escala de tempos em tempos.</summary>
+    private void ConferirEscala()
+    {
+        if (!IsLoaded || _hwnd == IntPtr.Zero) return;
+        var area = Config.OcultarBarraTarefas || Config.ReservarEspaco ? Monitor.Limites : Monitor.AreaDeTrabalho;
+        if (AjustarEscalaAoMonitor(area.Right - area.Left, VisualTreeHelper.GetDpi(this).DpiScaleX))
+            Reposicionar();
+    }
+
+    /// <summary>
+    /// Se a barra ficaria mais larga que o monitor (ícones demais ou tamanho grande), encolhe tudo para caber
+    /// em vez de vazar para o monitor do lado. Devolve true se a escala mudou.
+    /// </summary>
+    private bool AjustarEscalaAoMonitor(int larguraDoMonitorPx, double escalaDpi)
+    {
+        // Largura natural, sem escala e sem a folga do zoom (o zoom só empurra a margem do painel de apps).
+        double natural = PainelApps.DesiredSize.Width - PainelApps.Margin.Right + PainelWidgets.DesiredSize.Width
+                         + Barra.Padding.Left + Barra.Padding.Right + Barra.BorderThickness.Left + Barra.BorderThickness.Right;
+        if (natural <= 0) return false;
+
+        // A janela tem 56 de folga de cada lado (área do zoom) e a barra um respiro de 8.
+        double disponivel = larguraDoMonitorPx / escalaDpi - 2 * Raiz.Margin.Left - 16;
+        double escala = Math.Clamp(disponivel / natural, 0.3, 1);
+        if (Math.Abs(escala - _escalaLargura) < 0.002) return false;
+
+        _escalaLargura = escala;
+        Barra.LayoutTransform = escala >= 0.999 ? Transform.Identity : new ScaleTransform(escala, escala);
+        // O Window não encolhe sozinho depois de crescer: reinicia o ajuste ao conteúdo.
+        SizeToContent = SizeToContent.Manual;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        return true;
+    }
+
     /// <summary>Centraliza embaixo no monitor desta barra, colada na parte de baixo da área disponível.</summary>
     private void Reposicionar()
     {
@@ -286,6 +321,11 @@ public partial class DockWindow : Window
         var area = Config.OcultarBarraTarefas || Config.ReservarEspaco ? Monitor.Limites : Monitor.AreaDeTrabalho;
 
         var dpi = VisualTreeHelper.GetDpi(this);
+        if (AjustarEscalaAoMonitor(area.Right - area.Left, dpi.DpiScaleX))
+        {
+            UpdateLayout(); // aplica o novo tamanho já, para posicionar com a largura final
+            Dispatcher.BeginInvoke(Reposicionar, DispatcherPriority.Loaded);
+        }
         int largura = (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX);
         int altura = (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY);
         NativeMethods.SetWindowPos(_hwnd, IntPtr.Zero, (area.Left + area.Right) / 2 - largura / 2, area.Bottom - altura, 0, 0,
@@ -306,6 +346,7 @@ public partial class DockWindow : Window
         try
         {
             AtualizarTelaCheia();
+            ConferirEscala();
             if (_emTelaCheia)
                 return; // escondida: não gasta tempo reconstruindo
 
