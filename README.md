@@ -11,7 +11,8 @@ Uma barra única, escura e semitransparente, centralizada na parte de baixo da t
 
 - apps fixados e apps abertos, com ícones grandes e nítidos;
 - destaque no app em primeiro plano e um pontinho embaixo de cada app aberto;
-- widgets de **clima**, **relógio** (com calendário), **música**, **rede e bateria**, **volume** e, se quiser, o **uso do Claude**, com mixer próprio no mesmo estilo da barra.
+- widgets de **clima**, **relógio** (com calendário), **música**, **rede e bateria** e **volume** (com mixer próprio no mesmo estilo da barra) e, se quiser, **uso do Claude**, **temporizador**, **desempenho** e **velocidade da rede**;
+- quatro estilos para a barra (Escuro, Vidro, Sólido e Aurora) e widgets que você reordena arrastando.
 
 ## Instalação
 
@@ -59,17 +60,21 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 - **Rede e bateria:** mostra se está no Wi-Fi ou no cabo e, em notebooks, o nível da bateria (vermelha quando baixa e fora da tomada). Clicar abre as configurações de rede ou de bateria.
 - **Uso do Claude** (desligado por padrão): mostra o percentual do limite de 5 horas e quando reinicia; o painel traz também a semana, os limites por modelo que a conta informar (ex.: Sonnet) e o gasto extra. Os dados vêm direto da sua conta, pelo endpoint de uso da Anthropic (não documentado, pode mudar), usando o login do Claude Code (`~/.claude/.credentials.json`): o token só fica na memória, nunca é gravado nem registrado, e a Cais não o renova — se expirar, use o Claude Code uma vez para renová-lo. Sem token válido, a Cais usa como reserva o arquivo da *status line* ([`docs/cais-statusline.ps1`](docs/cais-statusline.ps1), configurado em `statusLine` no `~/.claude/settings.json`).
 - **Subícones:** atalhos rápidos na barra: silenciar o microfone, silenciar o som, Wi-Fi e rede, Bluetooth, Foco e a **bandeja do Windows** (lista os ícones, inclusive os ocultos, e o clique abre o app). Aparecem em uma fileira de mini ícones ou em um botão que abre um painel.
-- **Desempenho:** a animação só roda enquanto algo se mexe.
+- **Temporizador** (desligado por padrão): contagem regressiva de 5, 10, 25 ou 45 minutos. Clicar abre o painel com iniciar, pausar e zerar; ao terminar, toca um aviso sonoro.
+- **Desempenho** (desligado por padrão): uso do processador e da memória do computador, com barrinhas, atualizado a cada 2 segundos. A coleta só roda enquanto o widget está ligado.
+- **Velocidade da rede** (desligado por padrão): download e upload agora, somando as interfaces de rede ativas.
+- **Apps fixados do Windows:** os apps fixados na barra de tarefas do Windows entram na dock (cada um uma vez, então o que você tirar não volta) e a Cais percebe quando você fixa algo novo. Dá para desligar em Geral ou importar de novo na hora.
+- **Desempenho da barra:** a animação só roda enquanto algo se mexe.
 
 ### Configurações
 
 Botão direito na barra → **Configurações…** (ou botão direito no volume → **Configurações**). Menu lateral com as páginas:
 
-- **Aparência:** tamanho dos ícones (limitado sozinho pela resolução do monitor e reduzido se faltar espaço), opacidade do fundo, cantos arredondados e animações de entrada e saída.
-- **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
+- **Aparência:** estilo da barra (**Escuro**, **Vidro**, **Sólido** e **Aurora**; o Vidro é um gradiente translúcido com aro de luz, sem desfoque real do fundo), tamanho dos ícones (limitado sozinho pela resolução do monitor e reduzido se faltar espaço), opacidade do fundo, cantos arredondados e animações de entrada e saída.
+- **Zoom** (dentro de Aparência, em Animações): força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
 - **Exibição:** menu para marcar em quais monitores a barra aparece (uma barra completa em cada) e regras combináveis para ocultá-la: sempre escondida, janela cobrindo, janela maximizada, qualquer app aberto ou tela cheia, com opção de trazer de volta encostando o mouse na borda.
-- **Widgets:** mostrar ou ocultar clima, relógio, música, rede e bateria, uso do Claude e volume, e trocar a cidade do clima.
-- **Subícones:** escolher quais atalhos aparecem e se ficam em fileira ou em painel.
+- **Widgets:** cartões com uma miniatura de cada widget; clicar liga ou desliga na barra. Com a página aberta, os widgets da barra balançam e podem ser **arrastados para mudar a ordem** (a cápsula segue o mouse e os vizinhos deslizam). Também ajusta o tamanho do texto dos widgets e, só dos que estão ligados: cidade e previsão do clima, segundos, data e 24 horas do relógio, de onde vem a mídia (Spotify, navegadores, outros apps) e o login do Claude.
+- **Subícones:** escolher quais atalhos aparecem, se ficam em fileira ou em painel, e um interruptor para escondê-los todos.
 - **Geral:** iniciar com o Windows, substituir a barra de tarefas do Windows (a Cais reserva o espaço dela) e abrir a pasta de configurações.
 - **Ilha** (em breve), **Sobre.**
 
