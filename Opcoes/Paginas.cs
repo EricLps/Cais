@@ -358,6 +358,12 @@ internal static class Paginas
             "Esconde a barra do Windows e reserva o espaço dela para a Cais: janelas maximizadas param acima da barra. "
             + "O espaço só é reservado quando nenhuma regra de ocultar a barra está ligada.");
 
+        c.Secao("Apps fixados");
+        c.Chave("Trazer os fixados da barra do Windows", c.Config.ImportarFixadosDoWindows,
+            v => c.Config.ImportarFixadosDoWindows = v,
+            "Os apps fixados na barra de tarefas do Windows entram na dock. Cada um é importado só uma vez: se você tirar da dock, ele não volta.");
+        c.Botao("Importar de novo agora", c.Contexto.ImportarFixadosAgora);
+
         c.Secao("Arquivos");
         c.Texto("As configurações ficam em %APPDATA%\\Cais\\config.json.");
         c.Botao("Abrir pasta de configurações", c.Contexto.AbrirPastaDeConfiguracoes);

@@ -29,6 +29,7 @@ internal sealed class GerenciadorDocks
     public SistemaService Sistema { get; }
     public LimitesClaudeService ClaudeLimites { get; }
     public CatalogoSubicones Subicones { get; }
+    private readonly FixadosDoWindowsService _fixadosDoWindows;
 
     public CaisConfig Config => ConfigService.Config;
 
@@ -42,6 +43,11 @@ internal sealed class GerenciadorDocks
         Sistema = new SistemaService();
         ClaudeLimites = new LimitesClaudeService();
         Subicones = new CatalogoSubicones(Volume, Microfone);
+        _fixadosDoWindows = new FixadosDoWindowsService(ui, () => Config, ConfigService.Salvar, () =>
+        {
+            ResolvedorFixados.LimparCache();
+            RecriarIcones();
+        });
     }
 
     public void Iniciar()
@@ -49,6 +55,7 @@ internal sealed class GerenciadorDocks
         if (Config.OcultarBarraTarefas)
             BarraTarefaService.Substituir(true);
 
+        _fixadosDoWindows.Iniciar();
         SincronizarMonitores();
         Clima.Iniciar();
 
@@ -71,6 +78,7 @@ internal sealed class GerenciadorDocks
         Midia.Dispose();
         Sistema.Dispose();
         ClaudeLimites.Dispose();
+        _fixadosDoWindows.Dispose();
     }
 
     private void AoMudarMonitores(object? sender, EventArgs e) => _ui.BeginInvoke(SincronizarMonitores);
@@ -146,6 +154,11 @@ internal sealed class GerenciadorDocks
             RecriarIcones = RecriarIcones,
             AlterarCidade = ConfigurarCidadeAsync,
             AbrirPastaDeConfiguracoes = AbrirPastaDeConfiguracoes,
+            ImportarFixadosAgora = () =>
+            {
+                Config.FixadosDoWindowsVistos.Clear();
+                if (_fixadosDoWindows.Importar()) { ResolvedorFixados.LimparCache(); RecriarIcones(); }
+            },
             EntrarNoClaude = ClaudeLimites.Entrar,
             SubstituirBarraDeTarefas = substituir =>
             {

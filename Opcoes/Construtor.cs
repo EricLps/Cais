@@ -17,6 +17,8 @@ internal sealed class ContextoConfiguracoes
     public required Action RecriarIcones { get; init; }
     public required Func<Task> AlterarCidade { get; init; }
     public required Action AbrirPastaDeConfiguracoes { get; init; }
+    /// <summary>Importa de novo os fixados da barra do Windows (inclusive os que já tinham sido tirados).</summary>
+    public required Action ImportarFixadosAgora { get; init; }
     /// <summary>Abre o login da conta Claude (renova o acesso usado pelo widget de limites).</summary>
     public required Action EntrarNoClaude { get; init; }
     /// <summary>Esconde a barra do Windows e reserva o espaço dela para a Cais (ou desfaz).</summary>

@@ -20,6 +20,10 @@ internal enum ModoSubicones
 internal sealed class CaisConfig
 {
     public List<ItemFixado> Fixados { get; set; } = new();
+    /// <summary>Traz para a dock os apps fixados na barra de tarefas do Windows.</summary>
+    public bool ImportarFixadosDoWindows { get; set; } = true;
+    /// <summary>Atalhos da barra do Windows que já foram importados (não voltam se você tirar da dock).</summary>
+    public List<string> FixadosDoWindowsVistos { get; set; } = new();
     public string Cidade { get; set; } = "São Paulo";
     public int TamanhoIcone { get; set; } = 56;
     public bool Ampliacao { get; set; } = false;
