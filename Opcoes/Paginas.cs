@@ -33,6 +33,17 @@ internal static class Paginas
 
         c.Texto("O tamanho é limitado sozinho pela resolução do monitor e diminui se faltar espaço para os ícones e widgets.");
 
+        c.Secao("Estilo");
+        c.Fichas(Enum.GetValues<EstiloBarra>().Select(estilo => (
+            EstilosDaBarra.Nome(estilo), c.Config.EstiloBarra == estilo, (Action)(() =>
+            {
+                c.Config.EstiloBarra = estilo;
+                c.Contexto.Aplicar();
+                c.Contexto.Salvar();
+                c.Recarregar();
+            }))).ToList());
+        c.Texto("Vidro usa gradiente translúcido com borda de luz; Sólido não tem transparência; Aurora mistura roxo e azul.");
+
         c.Secao("Barra");
         c.Deslizante("Opacidade do fundo", c.Config.OpacidadeBarra, 0.3, 1, 0.05, v => $"{v * 100:0}%", v =>
         {
@@ -64,6 +75,7 @@ internal static class Paginas
             atual.ExpansaoLateralBarra = padrao.ExpansaoLateralBarra;
             atual.OpacidadeBarra = padrao.OpacidadeBarra;
             atual.RaioBarra = padrao.RaioBarra;
+            atual.EstiloBarra = padrao.EstiloBarra;
             atual.AnimarEntradaSaida = padrao.AnimarEntradaSaida;
             _expansaoPersonalizada = false;
             c.Contexto.RecriarIcones();

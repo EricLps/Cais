@@ -195,10 +195,14 @@ public partial class DockWindow : Window
         _ampliacao.ExpansaoLateral = Config.ExpansaoLateralBarra;
         _ampliacao.Ativa = Config.Ampliacao;
 
-        byte alfa = (byte)Math.Round(Math.Clamp(Config.OpacidadeBarra, 0.3, 1) * 255);
-        var fundo = new SolidColorBrush(Color.FromArgb(alfa, 0x18, 0x1A, 0x1F));
-        fundo.Freeze();
-        Barra.Background = fundo;
+        var estilo = EstilosDaBarra.Criar(Config.EstiloBarra, Config.OpacidadeBarra);
+        Barra.Background = estilo.Fundo;
+        Barra.BorderBrush = estilo.Borda;
+        foreach (var capsula in PainelWidgets.Children.OfType<Capsula>())
+        {
+            capsula.Background = estilo.Capsula;
+            capsula.BorderBrush = estilo.BordaCapsula;
+        }
         Barra.CornerRadius = new CornerRadius(Config.RaioBarra);
         if (_widgetClima != null) _widgetClima.Visibility = Config.MostrarClima ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetRelogio != null) _widgetRelogio.Visibility = Config.MostrarRelogio ? Visibility.Visible : Visibility.Collapsed;

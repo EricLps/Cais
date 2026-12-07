@@ -79,6 +79,7 @@ internal sealed class CaisConfig
     public bool MidiaOutrosApps { get; set; } = true;
 
     // ---- aparência ----
+    public EstiloBarra EstiloBarra { get; set; } = EstiloBarra.Escuro;
     /// <summary>Escala do ícone sob o mouse quando a ampliação está ligada (1,2 a 2,2).</summary>
     public double EscalaAmpliacao { get; set; } = 1.65;
     /// <summary>Quantos ícones vizinhos acompanham o zoom (1,5 a 4).</summary>
