@@ -27,7 +27,6 @@ internal sealed class GerenciadorDocks
     public MicrofoneService Microfone { get; }
     public MidiaService Midia { get; }
     public SistemaService Sistema { get; }
-    public ClaudeUsoService ClaudeUso { get; }
     public LimitesClaudeService ClaudeLimites { get; }
     public CatalogoSubicones Subicones { get; }
 
@@ -41,7 +40,6 @@ internal sealed class GerenciadorDocks
         Microfone = new MicrofoneService(ui);
         Midia = new MidiaService(ui);
         Sistema = new SistemaService();
-        ClaudeUso = new ClaudeUsoService(ui);
         ClaudeLimites = new LimitesClaudeService();
         Subicones = new CatalogoSubicones(Volume, Microfone);
     }
@@ -72,7 +70,6 @@ internal sealed class GerenciadorDocks
         Microfone.Dispose();
         Midia.Dispose();
         Sistema.Dispose();
-        ClaudeUso.Dispose();
         ClaudeLimites.Dispose();
     }
 
