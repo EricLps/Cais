@@ -46,13 +46,17 @@ internal sealed class WidgetClima : Capsula
             icone.VerticalAlignment = VerticalAlignment.Center;
             linha.Children.Add(icone);
         }
-        var temperatura = Texto(26, FontWeights.SemiBold);
+        var temperatura = Texto(24, FontWeights.SemiBold);
+        temperatura.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        temperatura.LineHeight = 28;
         temperatura.Text = dados == null ? "--°" : Graus(dados.Temperatura);
         linha.Children.Add(temperatura);
         atual.Children.Add(linha);
 
         var rotulo = Texto(12, cor: TextoApagado);
         rotulo.Text = "Hoje";
+        rotulo.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        rotulo.LineHeight = 14;
         atual.Children.Add(rotulo);
         _raiz.Children.Add(atual);
 
