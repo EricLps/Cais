@@ -7,10 +7,14 @@ using Cais.Widgets;
 
 namespace Cais;
 
-/// <summary>Reorganizar os widgets da barra: arrastar uma cápsula enquanto a página Widgets está aberta.</summary>
+/// <summary>
+/// Reorganizar os widgets da barra: enquanto a página Widgets está aberta, a cápsula segurada acompanha o mouse
+/// e os vizinhos deslizam para o lugar que ela deixa.
+/// </summary>
 public partial class DockWindow
 {
     private Capsula? _arrastado;
+    private double _pegada; // onde, dentro da cápsula, o mouse a segurou
 
     private void IniciarReordenar()
     {
@@ -37,13 +41,16 @@ public partial class DockWindow
         for (int i = 0; i < ordenadas.Count; i++) PainelWidgets.Children.Insert(i, ordenadas[i]);
     }
 
+    // ---------- transformações de cada cápsula: [0] tamanho, [1] giro do balanço, [2] deslocamento ----------
+
     private static RotateTransform Giro(Capsula c) => (RotateTransform)((TransformGroup)c.RenderTransform).Children[1];
     private static ScaleTransform Escala(Capsula c) => (ScaleTransform)((TransformGroup)c.RenderTransform).Children[0];
+    private static TranslateTransform Desloc(Capsula c) => (TranslateTransform)((TransformGroup)c.RenderTransform).Children[2];
 
-    /// <summary>Balanço de "modo de edição": um tremidinho leve, cada cápsula num ritmo ligeiramente diferente.</summary>
+    /// <summary>Balanço do modo de edição: um tremidinho leve, cada cápsula num ritmo um pouco diferente.</summary>
     private static void Balancar(Capsula c)
     {
-        Giro(c).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-1.1, 1.1, TimeSpan.FromMilliseconds(130))
+        Giro(c).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-0.8, 0.8, TimeSpan.FromMilliseconds(140))
         {
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
@@ -58,46 +65,41 @@ public partial class DockWindow
             if (ModoEdicaoWidgets.Ativo)
             {
                 capsula.RenderTransformOrigin = new Point(0.5, 0.5);
-                capsula.RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), new RotateTransform() } };
+                capsula.RenderTransform = new TransformGroup
+                {
+                    Children = { new ScaleTransform(1, 1), new RotateTransform(), new TranslateTransform() }
+                };
                 Balancar(capsula);
             }
             else
             {
                 capsula.RenderTransform = Transform.Identity;
                 capsula.Effect = null;
-                capsula.BeginAnimation(OpacityProperty, null);
-                capsula.Opacity = 1;
                 Panel.SetZIndex(capsula, 0);
             }
         }
         if (!ModoEdicaoWidgets.Ativo) PainelWidgets.ReleaseMouseCapture();
     }
 
-    /// <summary>Animação de "agarrar": a cápsula cresce, ganha sombra, para de tremer e as outras ficam mais apagadas.</summary>
-    private void AnimarAgarrar(Capsula c)
+    // ---------- posição das cápsulas na fila ----------
+
+    /// <summary>Onde a cápsula fica na fila (sem contar deslocamentos de animação).</summary>
+    private double EsquerdaNaFila(Capsula alvo)
     {
-        Panel.SetZIndex(c, 10);
-        Giro(c).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
-        var cresce = new DoubleAnimation(1.07, TimeSpan.FromMilliseconds(140)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
-        Escala(c).BeginAnimation(ScaleTransform.ScaleXProperty, cresce);
-        Escala(c).BeginAnimation(ScaleTransform.ScaleYProperty, cresce);
-        c.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Opacity = 0.55, Color = Colors.Black };
-        foreach (var outra in Reordenaveis().Where(o => !ReferenceEquals(o, c)))
-            outra.BeginAnimation(OpacityProperty, new DoubleAnimation(0.7, TimeSpan.FromMilliseconds(140)));
+        double x = 0;
+        foreach (FrameworkElement filho in PainelWidgets.Children)
+        {
+            if (filho.Visibility == Visibility.Collapsed) continue;
+            if (ReferenceEquals(filho, alvo)) return x + filho.Margin.Left;
+            x += filho.ActualWidth + filho.Margin.Left + filho.Margin.Right;
+        }
+        return x;
     }
 
-    /// <summary>Animação de "soltar": volta ao tamanho com um quiquezinho e a barra toda retoma o balanço.</summary>
-    private void AnimarSoltar(Capsula c)
-    {
-        var volta = new DoubleAnimation(1, TimeSpan.FromMilliseconds(320)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.9 } };
-        Escala(c).BeginAnimation(ScaleTransform.ScaleXProperty, volta);
-        Escala(c).BeginAnimation(ScaleTransform.ScaleYProperty, volta);
-        c.Effect = null;
-        Panel.SetZIndex(c, 0);
-        Balancar(c);
-        foreach (var outra in Reordenaveis().Where(o => !ReferenceEquals(o, c)))
-            outra.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
-    }
+    private List<Capsula> Visiveis() => Reordenaveis().Where(c => c.Visibility == Visibility.Visible).ToList();
+
+    // ---------- agarrar, arrastar, soltar ----------
+
     private Capsula? CapsulaSobMouse(object? origem)
     {
         var d = origem as DependencyObject;
@@ -112,12 +114,20 @@ public partial class DockWindow
     {
         if (!ModoEdicaoWidgets.Ativo) return;
         e.Handled = true; // em modo de edição o widget não abre o painel dele
-        _arrastado = CapsulaSobMouse(e.OriginalSource);
-        if (_arrastado != null)
-        {
-            PainelWidgets.CaptureMouse();
-            AnimarAgarrar(_arrastado);
-        }
+        var capsula = CapsulaSobMouse(e.OriginalSource);
+        if (capsula == null) return;
+
+        _arrastado = capsula;
+        _pegada = e.GetPosition(PainelWidgets).X - EsquerdaNaFila(capsula);
+        PainelWidgets.CaptureMouse();
+
+        // a cápsula "levanta": para de tremer, cresce um pouco, ganha sombra e passa por cima das outras
+        Panel.SetZIndex(capsula, 10);
+        Giro(capsula).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(100)));
+        var cresce = new DoubleAnimation(1.06, TimeSpan.FromMilliseconds(130)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+        Escala(capsula).BeginAnimation(ScaleTransform.ScaleXProperty, cresce);
+        Escala(capsula).BeginAnimation(ScaleTransform.ScaleYProperty, cresce);
+        capsula.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Opacity = 0.5, Color = Colors.Black };
     }
 
     private void AoMoverWidget(object sender, MouseEventArgs e)
@@ -126,31 +136,74 @@ public partial class DockWindow
         e.Handled = true;
         if (_arrastado == null || e.LeftButton != MouseButtonState.Pressed) return;
 
-        double x = e.GetPosition(PainelWidgets).X;
-        foreach (var alvo in Reordenaveis().Where(c => c.Visibility == Visibility.Visible && !ReferenceEquals(c, _arrastado)))
+        var capsula = _arrastado;
+        double esquerda = e.GetPosition(PainelWidgets).X - _pegada; // onde a cápsula quer estar
+        // não deixa sair da fileira de widgets
+        var fila = Visiveis();
+        if (fila.Count > 0)
         {
-            double esquerda = alvo.TranslatePoint(new Point(0, 0), PainelWidgets).X;
-            double meio = esquerda + alvo.ActualWidth / 2;
-            int de = PainelWidgets.Children.IndexOf(_arrastado);
-            int para = PainelWidgets.Children.IndexOf(alvo);
-            // só troca quando o mouse passa do meio do vizinho, para não ficar indo e voltando
-            bool passou = x >= esquerda && x <= esquerda + alvo.ActualWidth &&
-                          ((para > de && x > meio) || (para < de && x < meio));
-            if (!passou) continue;
+            double minimo = EsquerdaNaFila(fila[0]);
+            double maximo = EsquerdaNaFila(fila[^1]) + fila[^1].ActualWidth - capsula.ActualWidth;
+            esquerda = Math.Clamp(esquerda, minimo, Math.Max(minimo, maximo));
+        }
 
-            PainelWidgets.Children.Remove(_arrastado);
-            PainelWidgets.Children.Insert(para, _arrastado);
-            PainelWidgets.UpdateLayout();
-            break;
+        // troca de lugar com o vizinho quando o centro da cápsula passa do centro dele
+        for (int guarda = 0; guarda < 4; guarda++)
+        {
+            fila = Visiveis();
+            int i = fila.IndexOf(capsula);
+            double centro = esquerda + capsula.ActualWidth / 2;
+            Capsula? vizinho = null;
+            if (i + 1 < fila.Count && centro > EsquerdaNaFila(fila[i + 1]) + fila[i + 1].ActualWidth / 2) vizinho = fila[i + 1];
+            else if (i > 0 && centro < EsquerdaNaFila(fila[i - 1]) + fila[i - 1].ActualWidth / 2) vizinho = fila[i - 1];
+            if (vizinho == null) break;
+            Trocar(capsula, vizinho);
+        }
+
+        Desloc(capsula).X = esquerda - EsquerdaNaFila(capsula);
+    }
+
+    /// <summary>Passa a cápsula para o lugar do vizinho; ele desliza suavemente para o espaço que ficou.</summary>
+    private void Trocar(Capsula arrastada, Capsula vizinho)
+    {
+        var antes = Visiveis().ToDictionary(c => c, EsquerdaNaFila);
+
+        int para = PainelWidgets.Children.IndexOf(vizinho);
+        PainelWidgets.Children.Remove(arrastada);
+        PainelWidgets.Children.Insert(para, arrastada);
+        PainelWidgets.UpdateLayout();
+
+        foreach (var (capsula, esquerdaAntes) in antes)
+        {
+            if (ReferenceEquals(capsula, arrastada)) continue;
+            double diferenca = esquerdaAntes - EsquerdaNaFila(capsula);
+            if (Math.Abs(diferenca) < 0.5) continue;
+            Desloc(capsula).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(diferenca, 0, TimeSpan.FromMilliseconds(190))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
         }
     }
 
+    /// <summary>Quando o mouse é solto: a cápsula assenta no lugar com um quiquezinho e volta a balançar.</summary>
     private void SoltarAgarrado()
     {
         if (_arrastado == null) return;
-        var c = _arrastado;
+        var capsula = _arrastado;
         _arrastado = null;
-        if (ModoEdicaoWidgets.Ativo) AnimarSoltar(c);
+        if (!ModoEdicaoWidgets.Ativo || capsula.RenderTransform is not TransformGroup) return;
+
+        var volta = new DoubleAnimation(1, TimeSpan.FromMilliseconds(320)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.9 } };
+        Escala(capsula).BeginAnimation(ScaleTransform.ScaleXProperty, volta);
+        Escala(capsula).BeginAnimation(ScaleTransform.ScaleYProperty, volta);
+        double x = Desloc(capsula).X;
+        Desloc(capsula).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, 0, TimeSpan.FromMilliseconds(220))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+        capsula.Effect = null;
+        Panel.SetZIndex(capsula, 0);
+        Balancar(capsula);
     }
 
     private void AoSoltarWidget(object sender, MouseButtonEventArgs e)
@@ -158,8 +211,7 @@ public partial class DockWindow
         if (!ModoEdicaoWidgets.Ativo) return;
         e.Handled = true;
         if (_arrastado == null) return;
-        _arrastado = null;
-        PainelWidgets.ReleaseMouseCapture();
+        PainelWidgets.ReleaseMouseCapture(); // dispara SoltarAgarrado
 
         Config.OrdemWidgets = Reordenaveis().Select(c => c.Chave).ToList();
         _configService.Salvar();
