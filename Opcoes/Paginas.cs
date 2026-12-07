@@ -48,6 +48,7 @@ internal static class Paginas
         c.Secao("Animações");
         c.Chave("Animar a entrada e a saída dos ícones", c.Config.AnimarEntradaSaida, v => c.Config.AnimarEntradaSaida = v,
             "Os ícones crescem ao abrir um app e encolhem ao fechar.");
+        MontarZoom(c);
 
         c.Secao("Padrões");
         c.Botao("Restaurar aparência e zoom", () =>
@@ -72,19 +73,17 @@ internal static class Paginas
         });
     }
 
-    // ---------- Zoom ----------
+    // ---------- Zoom (parte das animações) ----------
 
-    public static void Zoom(Construtor c)
+    private static void MontarZoom(Construtor c)
     {
-        c.TituloDaPagina("Zoom", "Ampliação dos ícones ao passar o mouse, no estilo do macOS.");
-
-        c.Chave("Ampliar os ícones", c.Config.Ampliacao, v =>
+        c.Chave("Ampliar os ícones ao passar o mouse", c.Config.Ampliacao, v =>
         {
             c.Config.Ampliacao = v;
             c.Contexto.Aplicar();
-        });
+        }, "Ampliação dos ícones no estilo do macOS.");
 
-        c.Secao("Movimento");
+        c.Secao("Movimento do zoom");
         c.Deslizante("Força", c.Config.EscalaAmpliacao, 1.2, 2.2, 0.05, v => $"{v:0.00}x", v =>
         {
             c.Config.EscalaAmpliacao = v;
@@ -213,6 +212,12 @@ internal static class Paginas
     {
         c.TituloDaPagina("Subícones", "Atalhos rápidos que ficam na barra, como silenciar o microfone.");
 
+        c.Chave("Mostrar subícones na barra", c.Config.MostrarSubicones, v =>
+        {
+            c.Config.MostrarSubicones = v;
+            c.Contexto.Aplicar();
+        }, "Desligue para esconder todos os atalhos de uma vez, sem perder a sua escolha.");
+
         c.Secao("Como aparecem");
         c.Fichas(new List<(string, bool, Action)>
         {
@@ -246,37 +251,25 @@ internal static class Paginas
     {
         c.TituloDaPagina("Widgets", "Escolha o que aparece na barra, ao lado dos ícones.");
 
-        c.Secao("Na barra");
-        c.Chave("Clima", c.Config.MostrarClima, v =>
-        {
-            c.Config.MostrarClima = v;
-            c.Contexto.Aplicar();
-        }, "Temperatura atual e previsão dos próximos dias.");
-        c.Chave("Relógio", c.Config.MostrarRelogio, v =>
-        {
-            c.Config.MostrarRelogio = v;
-            c.Contexto.Aplicar();
-        }, "Hora com segundos e a data.");
-        c.Chave("Música", c.Config.MostrarMidia, v =>
-        {
-            c.Config.MostrarMidia = v;
-            c.Contexto.Aplicar();
-        }, "Faixa que está tocando (Spotify, navegador...) com capa e controles. Só aparece enquanto há mídia.");
-        c.Chave("Uso do Claude", c.Config.MostrarClaude, v =>
-        {
-            c.Config.MostrarClaude = v;
-            c.Contexto.Aplicar();
-        }, "Limites do plano (sessão de 5 horas, semana e gasto) e quando reiniciam, mais os tokens gastos neste computador. Os limites vêm da status line do Claude Code.");
-        c.Chave("Rede e bateria", c.Config.MostrarSistema, v =>
-        {
-            c.Config.MostrarSistema = v;
-            c.Contexto.Aplicar();
-        }, "Tipo de conexão (Wi-Fi ou cabo) e nível da bateria, quando o computador tem uma.");
-        c.Chave("Volume", c.Config.MostrarVolume, v =>
-        {
-            c.Config.MostrarVolume = v;
-            c.Contexto.Aplicar();
-        }, "Volume geral, mixer por app e troca da saída de áudio.");
+        c.Secao("Na barra", false);
+        c.Texto("Clique em um widget para colocá-lo na barra ou tirá-lo de lá.");
+        void Cartao(string nome, string descricao, bool ligado, Action<bool> mudar, System.Windows.FrameworkElement previa) =>
+            c.CartaoDeWidget(nome, descricao, ligado, v =>
+            {
+                mudar(v);
+                c.Contexto.Aplicar();
+            }, previa);
+
+        Cartao("Clima", "Temperatura atual e previsão dos próximos dias.", c.Config.MostrarClima, v => c.Config.MostrarClima = v, PreviasDeWidgets.Clima());
+        Cartao("Relógio", "Hora com segundos e a data. Ao clicar, abre o calendário.", c.Config.MostrarRelogio, v => c.Config.MostrarRelogio = v, PreviasDeWidgets.Relogio());
+        Cartao("Música", "Faixa que está tocando (Spotify, navegador...) com capa e controles. Só aparece enquanto há mídia.", c.Config.MostrarMidia, v => c.Config.MostrarMidia = v, PreviasDeWidgets.Musica());
+        Cartao("Uso do Claude", "Limites do plano (sessão de 5 horas, semana, por modelo e gasto) e quando reiniciam, direto da sua conta.", c.Config.MostrarClaude, v => c.Config.MostrarClaude = v, PreviasDeWidgets.Claude());
+        Cartao("Rede e bateria", "Tipo de conexão (Wi-Fi ou cabo) e nível da bateria, quando o computador tem uma.", c.Config.MostrarSistema, v => c.Config.MostrarSistema = v, PreviasDeWidgets.Sistema());
+        Cartao("Volume", "Volume geral, mixer por app e troca da saída de áudio.", c.Config.MostrarVolume, v => c.Config.MostrarVolume = v, PreviasDeWidgets.Volume());
+
+        c.Secao("Conta do Claude");
+        c.Texto("Os limites vêm da sua conta, usando o login do Claude Code. Se ele expirar ou ainda não existir, entre de novo: abre o navegador para você autorizar.");
+        c.Botao("Entrar com o Claude", c.Contexto.EntrarNoClaude);
 
         c.Secao("Clima");
         c.Texto($"Cidade atual: {c.Config.Cidade}", 14, apagado: false);
@@ -286,9 +279,7 @@ internal static class Paginas
             c.Recarregar();
         });
 
-        c.Secao("Em breve");
-        c.Cartao("Música", "Faixa tocando agora, com os controles de reproduzir, pausar e pular.", "em breve");
-        c.Cartao("Bateria e rede", "Nível da bateria, Wi-Fi e Bluetooth num só lugar.", "em breve");
+        c.Secao("Em breve", false);
         c.Cartao("Calendário", "Próximos eventos do dia.", "em breve");
     }
 

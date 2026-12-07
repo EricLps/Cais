@@ -146,6 +146,7 @@ internal sealed class GerenciadorDocks
             RecriarIcones = RecriarIcones,
             AlterarCidade = ConfigurarCidadeAsync,
             AbrirPastaDeConfiguracoes = AbrirPastaDeConfiguracoes,
+            EntrarNoClaude = ClaudeLimites.Entrar,
             SubstituirBarraDeTarefas = substituir =>
             {
                 Config.OcultarBarraTarefas = substituir;

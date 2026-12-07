@@ -206,7 +206,7 @@ public partial class DockWindow : Window
         _widgetMidia?.Mostrar(Config.MostrarMidia);
         _widgetSistema?.Mostrar(Config.MostrarSistema);
         _widgetClaude?.Mostrar(Config.MostrarClaude);
-        _widgetSubicones?.Atualizar(Config.ModoSubicones);
+        _widgetSubicones?.Atualizar(Config.ModoSubicones, Config.MostrarSubicones);
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
         Barra.Padding = new Thickness(10, 8, 10, 8);
         PainelApps.Margin = new Thickness(0);

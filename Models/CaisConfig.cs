@@ -53,6 +53,8 @@ internal sealed class CaisConfig
     /// <summary>Ids dos subícones que aparecem na barra (microfone, som, rede, bluetooth, foco).</summary>
     public List<string> Subicones { get; set; } = new() { "microfone", "som" };
     public ModoSubicones ModoSubicones { get; set; } = ModoSubicones.Fileira;
+    /// <summary>Liga ou desliga todos os subícones de uma vez.</summary>
+    public bool MostrarSubicones { get; set; } = true;
 
     // ---- widgets ----
     public bool MostrarClima { get; set; } = true;

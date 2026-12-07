@@ -8,25 +8,26 @@ using Cais.Widgets;
 namespace Cais.Opcoes;
 
 /// <summary>
-/// Janela de configurações: menu lateral com as páginas (Aparência, Zoom, Widgets, Geral, Ilha, Sobre)
+/// Janela de configurações: menu lateral com as páginas (Barra, Conteúdo e Sistema)
 /// e a página escolhida ao lado. Cada mudança é aplicada na hora e salva ao soltar o controle.
 /// </summary>
 internal sealed class JanelaConfiguracoes : Window
 {
     private static JanelaConfiguracoes? _aberta;
 
-    private sealed record Pagina(string Glifo, string Nome, Action<Construtor> Montar);
+    private sealed record Pagina(string Grupo, string Glifo, Color Cor, string Nome, Action<Construtor> Montar);
+
+    private static Color Cor(byte r, byte gg, byte b) => Color.FromRgb(r, gg, b);
 
     private static readonly Pagina[] Todas =
     {
-        new("", "Aparência", Paginas.Aparencia),
-        new("", "Zoom", Paginas.Zoom),
-        new("", "Exibição", Paginas.Exibicao),
-        new("", "Widgets", Paginas.Widgets),
-        new("", "Subícones", Paginas.Subicones),
-        new("", "Geral", Paginas.Geral),
-        new("", "Ilha", Paginas.Ilha),
-        new("", "Sobre", Paginas.Sobre),
+        new("Barra", "\uE790", Cor(0x0A, 0x84, 0xFF), "Aparência", Paginas.Aparencia),
+        new("Barra", "\uE7F4", Cor(0x5E, 0x5C, 0xE6), "Exibição", Paginas.Exibicao),
+        new("Conteúdo", "\uE8A1", Cor(0xFF, 0x9F, 0x0A), "Widgets", Paginas.Widgets),
+        new("Conteúdo", "\uE8FD", Cor(0x30, 0xB0, 0xC7), "Subícones", Paginas.Subicones),
+        new("Conteúdo", "\uE734", Cor(0xBF, 0x5A, 0xF2), "Ilha", Paginas.Ilha),
+        new("Sistema", "\uE713", Cor(0x8E, 0x8E, 0x93), "Geral", Paginas.Geral),
+        new("Sistema", "\uE946", Cor(0x63, 0x63, 0x66), "Sobre", Paginas.Sobre),
     };
 
     private readonly ContextoConfiguracoes _contexto;
@@ -51,13 +52,13 @@ internal sealed class JanelaConfiguracoes : Window
         Foreground = Capsula.TextoPrincipal;
 
         var grade = new Grid();
-        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
         grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var lateral = new Border
         {
             Background = new SolidColorBrush(Color.FromRgb(0x15, 0x17, 0x1B)),
-            Padding = new Thickness(12, 18, 12, 12),
+            Padding = new Thickness(14, 22, 14, 14),
             Child = _menu
         };
         grade.Children.Add(lateral);
@@ -70,10 +71,23 @@ internal sealed class JanelaConfiguracoes : Window
             Text = "Cais",
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(10, 0, 0, 16)
+            Margin = new Thickness(12, 0, 0, 14)
         });
+        string? grupo = null;
         for (int i = 0; i < Todas.Length; i++)
         {
+            if (Todas[i].Grupo != grupo)
+            {
+                grupo = Todas[i].Grupo;
+                _menu.Children.Add(new TextBlock
+                {
+                    Text = grupo,
+                    FontSize = 11.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = Capsula.TextoApagado,
+                    Margin = new Thickness(12, i == 0 ? 0 : 16, 0, 6)
+                });
+            }
             var item = CriarItemDoMenu(Todas[i], i);
             _itensDoMenu.Add(item);
             _menu.Children.Add(item);
@@ -104,28 +118,41 @@ internal sealed class JanelaConfiguracoes : Window
         AtivadorJanelas.Ativar(new System.Windows.Interop.WindowInteropHelper(_aberta).Handle);
     }
 
+    private static readonly Brush Selecao = new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF));
+
     private Border CriarItemDoMenu(Pagina pagina, int indice)
     {
         var glifo = new TextBlock
         {
             Text = pagina.Glifo,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-            FontSize = 16,
-            Width = 26,
+            FontSize = 14,
+            Foreground = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
+        };
+        // Quadradinho colorido com o ícone, como nos Ajustes do macOS.
+        var selo = new Border
+        {
+            Width = 26,
+            Height = 26,
+            CornerRadius = new CornerRadius(7),
+            Background = new SolidColorBrush(pagina.Cor),
+            Child = glifo,
+            Margin = new Thickness(0, 0, 10, 0)
         };
         var nome = new TextBlock { Text = pagina.Nome, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
 
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
-        linha.Children.Add(glifo);
+        linha.Children.Add(selo);
         linha.Children.Add(nome);
 
         var item = new Border
         {
             Child = linha,
-            Padding = new Thickness(12, 9, 12, 9),
+            Padding = new Thickness(8, 6, 10, 6),
             Margin = new Thickness(0, 0, 0, 2),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(9),
             Cursor = Cursors.Hand,
             Background = Brushes.Transparent
         };
@@ -141,9 +168,7 @@ internal sealed class JanelaConfiguracoes : Window
         _atual = indice;
         for (int i = 0; i < _itensDoMenu.Count; i++)
         {
-            _itensDoMenu[i].Background = i == indice
-                ? new SolidColorBrush(Color.FromArgb(40, 255, 255, 255))
-                : Brushes.Transparent;
+            _itensDoMenu[i].Background = i == indice ? Selecao : Brushes.Transparent;
         }
         MontarPagina();
     }
@@ -156,7 +181,7 @@ internal sealed class JanelaConfiguracoes : Window
         Todas[_atual].Montar(construtor);
         construtor.Concluir();
 
-        _rolagem.Content = new Border { Padding = new Thickness(32, 26, 32, 28), Child = painel };
+        _rolagem.Content = new Border { Padding = new Thickness(36, 28, 36, 32), Child = painel };
         _rolagem.ScrollToVerticalOffset(rolado);
     }
 }

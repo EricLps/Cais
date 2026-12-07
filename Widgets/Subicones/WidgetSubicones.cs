@@ -53,7 +53,7 @@ internal sealed class WidgetSubicones : Capsula
     }
 
     /// <summary>Refaz o widget com a lista e o modo atuais da configuração.</summary>
-    public void Atualizar(ModoSubicones modo)
+    public void Atualizar(ModoSubicones modo, bool ligado = true)
     {
         foreach (var (subicone, _) in _botoes)
             subicone.Mudou -= AoMudarSubicone;
@@ -62,7 +62,7 @@ internal sealed class WidgetSubicones : Capsula
         _proprio.IsOpen = false;
 
         _modo = modo;
-        _itens = _escolhidos();
+        _itens = ligado ? _escolhidos() : new List<Subicone>();
         Visibility = _itens.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (_itens.Count == 0) return;
 
