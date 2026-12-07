@@ -41,6 +41,7 @@ public partial class DockWindow : Window
     private WidgetRelogio? _widgetRelogio;
     private WidgetVolume? _widgetVolume;
     private WidgetMidia? _widgetMidia;
+    private WidgetSistema? _widgetSistema;
     private WidgetSubicones? _widgetSubicones;
     private readonly AmpliacaoController _ampliacao;
 
@@ -134,6 +135,7 @@ public partial class DockWindow : Window
         _widgetClima = new WidgetClima(_clima);
         _widgetRelogio = new WidgetRelogio();
         _widgetMidia = new WidgetMidia(_gerenciador.Midia);
+        _widgetSistema = new WidgetSistema(_gerenciador.Sistema);
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
@@ -143,6 +145,7 @@ public partial class DockWindow : Window
         PainelWidgets.Children.Add(_widgetClima);
         PainelWidgets.Children.Add(_widgetRelogio);
         PainelWidgets.Children.Add(_widgetMidia);
+        PainelWidgets.Children.Add(_widgetSistema);
         PainelWidgets.Children.Add(_widgetVolume);
 
         _widgetSubicones = new WidgetSubicones(() => _gerenciador.Subicones.Escolhidos(Config.Subicones));
@@ -157,6 +160,7 @@ public partial class DockWindow : Window
         _widgetClima?.AplicarTamanho(tamanho);
         _widgetRelogio?.AplicarTamanho(tamanho);
         _widgetMidia?.AplicarTamanho(tamanho);
+        _widgetSistema?.AplicarTamanho(tamanho);
         _widgetVolume?.AplicarTamanho(tamanho);
         _widgetSubicones?.AplicarTamanho(tamanho);
     }
@@ -196,6 +200,7 @@ public partial class DockWindow : Window
         if (_widgetRelogio != null) _widgetRelogio.Visibility = Config.MostrarRelogio ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetVolume != null) _widgetVolume.Visibility = Config.MostrarVolume ? Visibility.Visible : Visibility.Collapsed;
         _widgetMidia?.Mostrar(Config.MostrarMidia);
+        _widgetSistema?.Mostrar(Config.MostrarSistema);
         _widgetSubicones?.Atualizar(Config.ModoSubicones);
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
         Barra.Padding = new Thickness(10, 8, 10, 8);

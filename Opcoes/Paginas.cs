@@ -262,6 +262,11 @@ internal static class Paginas
             c.Config.MostrarMidia = v;
             c.Contexto.Aplicar();
         }, "Faixa que está tocando (Spotify, navegador...) com capa e controles. Só aparece enquanto há mídia.");
+        c.Chave("Rede e bateria", c.Config.MostrarSistema, v =>
+        {
+            c.Config.MostrarSistema = v;
+            c.Contexto.Aplicar();
+        }, "Tipo de conexão (Wi-Fi ou cabo) e nível da bateria, quando o computador tem uma.");
         c.Chave("Volume", c.Config.MostrarVolume, v =>
         {
             c.Config.MostrarVolume = v;
