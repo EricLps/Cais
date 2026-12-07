@@ -82,6 +82,12 @@ internal sealed class WidgetClaude : Capsula
             coluna.Children.Add(LinhaDeLimite(nome, janela.JaReiniciou ? 0 : janela.Percentual,
                 janela.JaReiniciou ? "reiniciou" : $"reinicia em {Falta(janela)}"));
         }
+        foreach (var (nome, janela) in _limites.PorModelo)
+        {
+            algum = true;
+            coluna.Children.Add(LinhaDeLimite($"Semana · {nome}", janela.JaReiniciou ? 0 : janela.Percentual,
+                janela.JaReiniciou ? "reiniciou" : $"reinicia em {Falta(janela)}"));
+        }
         if (_limites.Gasto is { } gasto)
         {
             algum = true;
@@ -91,15 +97,16 @@ internal sealed class WidgetClaude : Capsula
         if (!algum)
         {
             var aviso = Texto(12, cor: TextoApagado);
-            aviso.Text = "Ainda sem dados. Eles chegam depois da primeira resposta do Claude Code em uma sessão (planos Pro, Max ou Ultra).";
+            aviso.Text = _limites.Aviso ?? "Consultando a conta do Claude…";
             aviso.TextWrapping = TextWrapping.Wrap;
             coluna.Children.Add(aviso);
         }
 
         var nota = Texto(11, cor: TextoApagado);
         nota.Text = _limites.AtualizadoEm is { } quando
-            ? $"Limites atualizados {quando.ToLocalTime():dd/MM HH:mm}, pelo Claude Code. O plano não informa limite por modelo."
-            : "Os limites vêm da status line do Claude Code. O plano não informa limite por modelo.";
+            ? $"Atualizado às {quando.ToLocalTime():HH:mm}, direto da sua conta."
+            : "Os limites vêm da sua conta Claude, usando o login do Claude Code.";
+        if (_limites.Aviso != null && algum) nota.Text += " " + _limites.Aviso;
         nota.TextWrapping = TextWrapping.Wrap;
         nota.Margin = new Thickness(0, 4, 0, 0);
         coluna.Children.Add(nota);
