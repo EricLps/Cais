@@ -203,6 +203,11 @@ public partial class DockWindow : Window
         if (_widgetClima != null) _widgetClima.Visibility = Config.MostrarClima ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetRelogio != null) _widgetRelogio.Visibility = Config.MostrarRelogio ? Visibility.Visible : Visibility.Collapsed;
         if (_widgetVolume != null) _widgetVolume.Visibility = Config.MostrarVolume ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var capsula in PainelWidgets.Children.OfType<Capsula>())
+            capsula.EscalaUsuario = Math.Clamp(Config.EscalaWidgets, 0.8, 1.2);
+        _widgetRelogio?.Configurar(Config.RelogioSegundos, Config.RelogioData, Config.Relogio24Horas);
+        _widgetClima?.MostrarPrevisao(Config.ClimaPrevisao);
+        _gerenciador.Midia.Definir(Config.MidiaSpotify, Config.MidiaNavegadores, Config.MidiaOutrosApps);
         _widgetMidia?.Mostrar(Config.MostrarMidia);
         _widgetSistema?.Mostrar(Config.MostrarSistema);
         _widgetClaude?.Mostrar(Config.MostrarClaude);

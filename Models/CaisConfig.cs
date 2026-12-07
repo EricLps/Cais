@@ -63,6 +63,16 @@ internal sealed class CaisConfig
     public bool MostrarMidia { get; set; } = true;
     public bool MostrarSistema { get; set; } = true;
     public bool MostrarClaude { get; set; }
+    /// <summary>Tamanho do conteúdo dos widgets (0,8 a 1,2); nunca passa da altura da cápsula.</summary>
+    public double EscalaWidgets { get; set; } = 1.0;
+    public bool RelogioSegundos { get; set; } = true;
+    public bool RelogioData { get; set; } = true;
+    public bool Relogio24Horas { get; set; } = true;
+    public bool ClimaPrevisao { get; set; } = true;
+    /// <summary>De onde a música pode vir (controles de mídia do Windows).</summary>
+    public bool MidiaSpotify { get; set; } = true;
+    public bool MidiaNavegadores { get; set; } = true;
+    public bool MidiaOutrosApps { get; set; } = true;
 
     // ---- aparência ----
     /// <summary>Escala do ícone sob o mouse quando a ampliação está ligada (1,2 a 2,2).</summary>

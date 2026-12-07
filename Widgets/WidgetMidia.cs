@@ -29,6 +29,17 @@ internal sealed class WidgetMidia : Capsula
     private readonly TextBlock _titulo = Texto(12.5, FontWeights.SemiBold);
     private readonly TextBlock _artista = Texto(11, cor: TextoApagado);
 
+    private readonly TextBlock _quantidade = Texto(11, FontWeights.SemiBold);
+    private readonly Border _selo = new()
+    {
+        CornerRadius = new CornerRadius(8),
+        Padding = new Thickness(6, 1, 6, 1),
+        Margin = new Thickness(8, 0, 0, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+        Background = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)),
+        Visibility = Visibility.Collapsed
+    };
+
     private CliqueForaService? _cliqueFora;
     private bool _mostrar = true;
 
@@ -50,6 +61,8 @@ internal sealed class WidgetMidia : Capsula
         var conteudo = new StackPanel { Orientation = Orientation.Horizontal };
         conteudo.Children.Add(_capa);
         conteudo.Children.Add(textos);
+        _selo.Child = _quantidade;
+        conteudo.Children.Add(_selo);
         Child = conteudo;
 
         MouseLeftButtonUp += (_, e) =>
@@ -71,17 +84,23 @@ internal sealed class WidgetMidia : Capsula
 
     private void Atualizar()
     {
-        Visibility = _mostrar && _midia.Disponivel ? Visibility.Visible : Visibility.Collapsed;
-        if (Visibility != Visibility.Visible)
+        var principal = _midia.Principal;
+        Visibility = _mostrar && principal != null ? Visibility.Visible : Visibility.Collapsed;
+        if (Visibility != Visibility.Visible || principal == null)
         {
             _painel.IsOpen = false;
             return;
         }
 
-        _titulo.Text = _midia.Titulo;
-        _artista.Text = _midia.Artista;
-        _artista.Visibility = _midia.Artista.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PintarCapa(_capa, _midia.Capa);
+        _titulo.Text = principal.Titulo;
+        _artista.Text = principal.Artista;
+        _artista.Visibility = principal.Artista.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PintarCapa(_capa, principal.Capa);
+
+        // Mais de uma fonte (música e vídeo, por exemplo): o selo avisa que há mais para controlar no painel.
+        int outras = _midia.Sessoes.Count - 1;
+        _selo.Visibility = outras > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _quantidade.Text = $"+{outras}";
     }
 
     private static void PintarCapa(Border alvo, ImageSource? imagem)
@@ -101,36 +120,11 @@ internal sealed class WidgetMidia : Capsula
             return;
         }
 
-        var capa = new Border { Width = 168, Height = 168, CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Center };
-        PintarCapa(capa, _midia.Capa);
-
-        var titulo = Texto(15, FontWeights.SemiBold);
-        titulo.Text = _midia.Titulo;
-        titulo.TextAlignment = TextAlignment.Center;
-        titulo.TextTrimming = TextTrimming.CharacterEllipsis;
-        titulo.Margin = new Thickness(0, 12, 0, 0);
-
-        var artista = Texto(12.5, cor: TextoApagado);
-        artista.Text = _midia.Artista;
-        artista.TextAlignment = TextAlignment.Center;
-        artista.TextTrimming = TextTrimming.CharacterEllipsis;
-
-        var botaoPlay = CriarBotao(_midia.Tocando ? "" : "", 46, _midia.AlternarPlayPausa);
-        var controles = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) };
-        controles.Children.Add(CriarBotao("", 38, _midia.Anterior));
-        controles.Children.Add(botaoPlay);
-        controles.Children.Add(CriarBotao("", 38, _midia.Proxima));
-
-        var coluna = new StackPanel { Width = 200 };
-        coluna.Children.Add(capa);
-        coluna.Children.Add(titulo);
-        coluna.Children.Add(artista);
-        coluna.Children.Add(controles);
-
+        var lista = new StackPanel { Width = 300 };
         var fundo = new Border
         {
-            Child = coluna,
-            Padding = new Thickness(16),
+            Child = lista,
+            Padding = new Thickness(16, 12, 16, 12),
             CornerRadius = new CornerRadius(20),
             Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x18, 0x1A, 0x1F)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)),
@@ -140,19 +134,63 @@ internal sealed class WidgetMidia : Capsula
         System.Windows.Documents.TextElement.SetFontFamily(fundo, Fonte);
         System.Windows.Documents.TextElement.SetForeground(fundo, TextoPrincipal);
 
-        // O painel acompanha a faixa enquanto está aberto.
+        // O painel acompanha as fontes enquanto está aberto (faixa nova, play/pausa, app que abre ou fecha).
         void Refazer()
         {
-            titulo.Text = _midia.Titulo;
-            artista.Text = _midia.Artista;
-            PintarCapa(capa, _midia.Capa);
-            ((TextBlock)botaoPlay.Child).Text = _midia.Tocando ? "" : "";
+            lista.Children.Clear();
+            var fontes = _midia.Sessoes;
+            if (fontes.Count == 0)
+            {
+                _painel.IsOpen = false;
+                return;
+            }
+            for (int i = 0; i < fontes.Count; i++)
+            {
+                if (i > 0)
+                    lista.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 10, 0, 10), Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)) });
+                lista.Children.Add(CriarLinhaDaFonte(fontes[i]));
+            }
         }
+        Refazer();
         _midia.Mudou += Refazer;
         _painel.Closed += (_, _) => _midia.Mudou -= Refazer;
 
         _painel.Child = fundo;
         _painel.IsOpen = true;
+    }
+
+    /// <summary>Capa, faixa, app de origem e os controles de uma fonte de mídia.</summary>
+    private static UIElement CriarLinhaDaFonte(SessaoMidia fonte)
+    {
+        var capa = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 12, 0) };
+        PintarCapa(capa, fonte.Capa);
+
+        var origem = Texto(11, cor: TextoApagado);
+        origem.Text = fonte.Tocando ? $"{fonte.Aplicativo} · tocando" : $"{fonte.Aplicativo} · pausado";
+        var titulo = Texto(13.5, FontWeights.SemiBold);
+        titulo.Text = fonte.Titulo;
+        titulo.TextTrimming = TextTrimming.CharacterEllipsis;
+        var artista = Texto(12, cor: TextoApagado);
+        artista.Text = fonte.Artista;
+        artista.TextTrimming = TextTrimming.CharacterEllipsis;
+        artista.Visibility = fonte.Artista.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var controles = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-4, 4, 0, 0) };
+        controles.Children.Add(CriarBotao("\uE892", 30, fonte.Anterior));
+        controles.Children.Add(CriarBotao(fonte.Tocando ? "\uE769" : "\uE768", 34, fonte.AlternarPlayPausa));
+        controles.Children.Add(CriarBotao("\uE893", 30, fonte.Proxima));
+
+        var textos = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(origem);
+        textos.Children.Add(titulo);
+        textos.Children.Add(artista);
+        textos.Children.Add(controles);
+
+        var linha = new DockPanel();
+        DockPanel.SetDock(capa, Dock.Left);
+        linha.Children.Add(capa);
+        linha.Children.Add(textos);
+        return linha;
     }
 
     private static Border CriarBotao(string glifo, double lado, Action aoClicar)

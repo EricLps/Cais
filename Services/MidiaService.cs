@@ -6,23 +6,109 @@ using Windows.Storage.Streams;
 
 namespace Cais.Services;
 
+/// <summary>De que tipo de aplicativo vem a mídia (para a configuração poder aceitar ou ignorar cada tipo).</summary>
+internal enum OrigemMidia { Spotify, Navegador, Outro }
+
+/// <summary>Uma fonte de mídia do Windows (um app tocando): faixa, estado e controles próprios.</summary>
+internal sealed class SessaoMidia
+{
+    private static readonly (string Trecho, string Nome)[] Navegadores =
+    {
+        ("chrome", "Chrome"), ("msedge", "Edge"), ("edge", "Edge"), ("firefox", "Firefox"), ("brave", "Brave"),
+        ("opera", "Opera"), ("vivaldi", "Vivaldi"), ("arc", "Arc"),
+    };
+
+    internal GlobalSystemMediaTransportControlsSession Origem { get; }
+    public string Id { get; }
+    public OrigemMidia Tipo { get; }
+    public string Aplicativo { get; }
+    public string Titulo { get; internal set; } = "";
+    public string Artista { get; internal set; } = "";
+    public bool Tocando { get; internal set; }
+    public BitmapSource? Capa { get; internal set; }
+
+    public bool TemConteudo => Titulo.Length > 0 || Artista.Length > 0;
+
+    public SessaoMidia(GlobalSystemMediaTransportControlsSession origem)
+    {
+        Origem = origem;
+        Id = origem.SourceAppUserModelId ?? "";
+        string baixo = Id.ToLowerInvariant();
+
+        if (baixo.Contains("spotify"))
+        {
+            Tipo = OrigemMidia.Spotify;
+            Aplicativo = "Spotify";
+            return;
+        }
+        foreach (var (trecho, nome) in Navegadores)
+        {
+            if (!baixo.Contains(trecho)) continue;
+            Tipo = OrigemMidia.Navegador;
+            Aplicativo = nome;
+            return;
+        }
+        Tipo = OrigemMidia.Outro;
+        // "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic" ou "vlc.exe": fica só o nome do app.
+        string nomeApp = Id.Split('!').Last().Split('\\').Last();
+        if (nomeApp.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) nomeApp = nomeApp[..^4];
+        nomeApp = nomeApp.Split('.').Last();
+        Aplicativo = nomeApp.Length > 0 ? char.ToUpper(nomeApp[0]) + nomeApp[1..] : "Mídia";
+    }
+
+    public void AlternarPlayPausa() => Enviar(s => s.TryTogglePlayPauseAsync());
+    public void Proxima() => Enviar(s => s.TrySkipNextAsync());
+    public void Anterior() => Enviar(s => s.TrySkipPreviousAsync());
+
+    private void Enviar(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> acao) =>
+        _ = EnviarAsync(acao);
+
+    private async Task EnviarAsync(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> acao)
+    {
+        try
+        {
+            await acao(Origem);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao enviar comando de mídia", ex);
+        }
+    }
+}
+
 /// <summary>
 /// Mídia que está tocando no Windows (Spotify, navegador, player...), pelos controles de mídia do sistema:
-/// os mesmos que aparecem ao mexer no volume. Permite ler a faixa e controlar play, pausa, próxima e anterior.
+/// os mesmos que aparecem ao mexer no volume. Acompanha todas as fontes ao mesmo tempo (música e vídeo, por
+/// exemplo) para que cada uma possa ser controlada.
 /// </summary>
 internal sealed class MidiaService : IDisposable
 {
     private readonly Dispatcher _ui;
+    private readonly List<SessaoMidia> _todas = new();
     private GlobalSystemMediaTransportControlsSessionManager? _gerente;
-    private GlobalSystemMediaTransportControlsSession? _sessao;
+    private bool _spotify = true, _navegadores = true, _outros = true;
 
-    public bool Disponivel { get; private set; }
-    public string Titulo { get; private set; } = "";
-    public string Artista { get; private set; } = "";
-    public bool Tocando { get; private set; }
-    public BitmapSource? Capa { get; private set; }
+    /// <summary>As fontes aceitas pela configuração e com algo para mostrar, a que toca primeiro.</summary>
+    public IReadOnlyList<SessaoMidia> Sessoes => _todas
+        .Where(s => s.TemConteudo && Aceita(s))
+        .OrderByDescending(s => s.Tocando)
+        .ToList();
 
-    /// <summary>A faixa ou o estado mudou (sempre na thread da interface).</summary>
+    /// <summary>A fonte que aparece na cápsula: a que está tocando (a do sistema, se houver empate).</summary>
+    public SessaoMidia? Principal
+    {
+        get
+        {
+            var lista = Sessoes;
+            if (lista.Count == 0) return null;
+            string? atual = _gerente?.GetCurrentSession()?.SourceAppUserModelId;
+            return lista.FirstOrDefault(s => s.Tocando && s.Id == atual) ?? lista[0];
+        }
+    }
+
+    public bool Disponivel => Sessoes.Count > 0;
+
+    /// <summary>A lista, a faixa ou o estado mudou (sempre na thread da interface).</summary>
     public event Action? Mudou;
 
     public MidiaService(Dispatcher ui)
@@ -31,13 +117,31 @@ internal sealed class MidiaService : IDisposable
         _ = IniciarAsync();
     }
 
+    /// <summary>Define de que tipos de app a música é aceita.</summary>
+    public void Definir(bool spotify, bool navegadores, bool outros)
+    {
+        if (_spotify == spotify && _navegadores == navegadores && _outros == outros) return;
+        _spotify = spotify;
+        _navegadores = navegadores;
+        _outros = outros;
+        Mudou?.Invoke();
+    }
+
+    private bool Aceita(SessaoMidia s) => s.Tipo switch
+    {
+        OrigemMidia.Spotify => _spotify,
+        OrigemMidia.Navegador => _navegadores,
+        _ => _outros
+    };
+
     private async Task IniciarAsync()
     {
         try
         {
             _gerente = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            _gerente.CurrentSessionChanged += (_, _) => TrocarSessao();
-            TrocarSessao();
+            _gerente.SessionsChanged += (_, _) => _ui.BeginInvoke(Sincronizar);
+            _gerente.CurrentSessionChanged += (_, _) => _ui.BeginInvoke(() => Mudou?.Invoke());
+            _ = _ui.BeginInvoke(Sincronizar);
         }
         catch (Exception ex)
         {
@@ -45,44 +149,56 @@ internal sealed class MidiaService : IDisposable
         }
     }
 
-    private void TrocarSessao()
+    /// <summary>Compara a lista do Windows com a nossa: assina as novas fontes e solta as que saíram.</summary>
+    private void Sincronizar()
     {
-        if (_sessao != null)
-        {
-            _sessao.MediaPropertiesChanged -= AoMudarPropriedades;
-            _sessao.PlaybackInfoChanged -= AoMudarEstado;
-        }
+        if (_gerente == null) return;
+        var atuais = _gerente.GetSessions();
+        var ids = atuais.Select(s => s.SourceAppUserModelId).ToHashSet();
 
-        _sessao = _gerente?.GetCurrentSession();
-        if (_sessao != null)
+        foreach (var saiu in _todas.Where(s => !ids.Contains(s.Id)).ToList())
         {
-            _sessao.MediaPropertiesChanged += AoMudarPropriedades;
-            _sessao.PlaybackInfoChanged += AoMudarEstado;
+            Desassinar(saiu);
+            _todas.Remove(saiu);
         }
-        _ = AtualizarAsync();
+        foreach (var nova in atuais.Where(s => _todas.All(t => t.Id != s.SourceAppUserModelId)))
+        {
+            var sessao = new SessaoMidia(nova);
+            nova.MediaPropertiesChanged += AoMudar;
+            nova.PlaybackInfoChanged += AoMudar;
+            _todas.Add(sessao);
+            _ = AtualizarAsync(sessao);
+        }
+        Mudou?.Invoke();
     }
 
-    private void AoMudarPropriedades(GlobalSystemMediaTransportControlsSession s, object? _) => _ = AtualizarAsync();
-    private void AoMudarEstado(GlobalSystemMediaTransportControlsSession s, object? _) => _ = AtualizarAsync();
-
-    private async Task AtualizarAsync()
+    private void Desassinar(SessaoMidia sessao)
     {
-        var sessao = _sessao;
+        sessao.Origem.MediaPropertiesChanged -= AoMudar;
+        sessao.Origem.PlaybackInfoChanged -= AoMudar;
+    }
+
+    private void AoMudar(GlobalSystemMediaTransportControlsSession origem, object? _) =>
+        _ui.BeginInvoke(() =>
+        {
+            var sessao = _todas.FirstOrDefault(s => ReferenceEquals(s.Origem, origem));
+            if (sessao != null) _ = AtualizarAsync(sessao);
+        });
+
+    private async Task AtualizarAsync(SessaoMidia sessao)
+    {
         string titulo = "", artista = "";
         bool tocando = false;
         BitmapSource? capa = null;
 
         try
         {
-            if (sessao != null)
-            {
-                var props = await sessao.TryGetMediaPropertiesAsync();
-                titulo = props.Title ?? "";
-                artista = props.Artist ?? "";
-                tocando = sessao.GetPlaybackInfo().PlaybackStatus ==
-                          GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-                capa = await LerCapaAsync(props.Thumbnail);
-            }
+            var props = await sessao.Origem.TryGetMediaPropertiesAsync();
+            titulo = props.Title ?? "";
+            artista = props.Artist ?? "";
+            tocando = sessao.Origem.GetPlaybackInfo().PlaybackStatus ==
+                      GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            capa = await LerCapaAsync(props.Thumbnail);
         }
         catch (Exception ex)
         {
@@ -91,11 +207,10 @@ internal sealed class MidiaService : IDisposable
 
         _ui.Invoke(() =>
         {
-            Disponivel = sessao != null && (titulo.Length > 0 || artista.Length > 0);
-            Titulo = titulo;
-            Artista = artista;
-            Tocando = tocando;
-            Capa = capa;
+            sessao.Titulo = titulo;
+            sessao.Artista = artista;
+            sessao.Tocando = tocando;
+            sessao.Capa = capa;
             Mudou?.Invoke();
         });
     }
@@ -126,28 +241,9 @@ internal sealed class MidiaService : IDisposable
         }
     }
 
-    public void AlternarPlayPausa() => _ = Comando(s => s.TryTogglePlayPauseAsync());
-    public void Proxima() => _ = Comando(s => s.TrySkipNextAsync());
-    public void Anterior() => _ = Comando(s => s.TrySkipPreviousAsync());
-
-    private async Task Comando(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> acao)
-    {
-        try
-        {
-            if (_sessao != null) await acao(_sessao);
-        }
-        catch (Exception ex)
-        {
-            Log.Erro("Falha ao enviar comando de mídia", ex);
-        }
-    }
-
     public void Dispose()
     {
-        if (_sessao != null)
-        {
-            _sessao.MediaPropertiesChanged -= AoMudarPropriedades;
-            _sessao.PlaybackInfoChanged -= AoMudarEstado;
-        }
+        foreach (var sessao in _todas) Desassinar(sessao);
+        _todas.Clear();
     }
 }

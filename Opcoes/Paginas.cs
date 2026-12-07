@@ -267,6 +267,56 @@ internal static class Paginas
         Cartao("Rede e bateria", "Tipo de conexão (Wi-Fi ou cabo) e nível da bateria, quando o computador tem uma.", c.Config.MostrarSistema, v => c.Config.MostrarSistema = v, PreviasDeWidgets.Sistema());
         Cartao("Volume", "Volume geral, mixer por app e troca da saída de áudio.", c.Config.MostrarVolume, v => c.Config.MostrarVolume = v, PreviasDeWidgets.Volume());
 
+        c.Secao("Tamanho");
+        c.Deslizante("Texto dos widgets", c.Config.EscalaWidgets, 0.8, 1.2, 0.05, v => $"{v * 100:0}%", v =>
+        {
+            c.Config.EscalaWidgets = v;
+            c.Contexto.Aplicar();
+        });
+        c.Texto("O conteúdo nunca passa da altura da barra: se não couber, ele encolhe sozinho.");
+
+        c.Secao("Relógio");
+        c.Chave("Mostrar segundos", c.Config.RelogioSegundos, v =>
+        {
+            c.Config.RelogioSegundos = v;
+            c.Contexto.Aplicar();
+        });
+        c.Chave("Mostrar a data", c.Config.RelogioData, v =>
+        {
+            c.Config.RelogioData = v;
+            c.Contexto.Aplicar();
+        });
+        c.Chave("Formato de 24 horas", c.Config.Relogio24Horas, v =>
+        {
+            c.Config.Relogio24Horas = v;
+            c.Contexto.Aplicar();
+        });
+
+        c.Secao("Previsão do tempo");
+        c.Chave("Mostrar os próximos dias", c.Config.ClimaPrevisao, v =>
+        {
+            c.Config.ClimaPrevisao = v;
+            c.Contexto.Aplicar();
+        }, "Desligado, o widget mostra só o tempo de agora.");
+
+        c.Secao("Música e vídeo");
+        c.Texto("De onde a Cais pode mostrar mídia. Se houver mais de uma fonte tocando (música e vídeo, por exemplo), a cápsula mostra um selo \"+1\" e o painel traz os controles de cada uma.");
+        c.Chave("Spotify", c.Config.MidiaSpotify, v =>
+        {
+            c.Config.MidiaSpotify = v;
+            c.Contexto.Aplicar();
+        });
+        c.Chave("Navegadores", c.Config.MidiaNavegadores, v =>
+        {
+            c.Config.MidiaNavegadores = v;
+            c.Contexto.Aplicar();
+        }, "Chrome, Edge, Firefox... (YouTube, vídeos e músicas na web).");
+        c.Chave("Outros aplicativos", c.Config.MidiaOutrosApps, v =>
+        {
+            c.Config.MidiaOutrosApps = v;
+            c.Contexto.Aplicar();
+        }, "Players de música e vídeo instalados no computador.");
+
         c.Secao("Conta do Claude");
         c.Texto("Os limites vêm da sua conta, usando o login do Claude Code. Se ele expirar ou ainda não existir, entre de novo: abre o navegador para você autorizar.");
         c.Botao("Entrar com o Claude", c.Contexto.EntrarNoClaude);

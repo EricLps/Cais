@@ -21,6 +21,16 @@ internal sealed class WidgetClima : Capsula
         Desenhar();
     }
 
+    private bool _previsao = true;
+
+    /// <summary>Mostra ou esconde a previsão dos próximos dias (fica só o tempo de agora).</summary>
+    public void MostrarPrevisao(bool mostrar)
+    {
+        if (_previsao == mostrar) return;
+        _previsao = mostrar;
+        Desenhar();
+    }
+
     private void Desenhar()
     {
         _raiz.Children.Clear();
@@ -31,23 +41,23 @@ internal sealed class WidgetClima : Capsula
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
         if (dados != null)
         {
-            var icone = IconesClima.Criar(dados.CodigoAtual, dados.EDia, 30);
+            var icone = IconesClima.Criar(dados.CodigoAtual, dados.EDia, 28);
             icone.Margin = new Thickness(0, 0, 6, 0);
             icone.VerticalAlignment = VerticalAlignment.Center;
             linha.Children.Add(icone);
         }
-        var temperatura = Texto(30, FontWeights.SemiBold);
+        var temperatura = Texto(26, FontWeights.SemiBold);
         temperatura.Text = dados == null ? "--°" : Graus(dados.Temperatura);
         linha.Children.Add(temperatura);
         atual.Children.Add(linha);
 
-        var rotulo = Texto(13, cor: TextoApagado);
+        var rotulo = Texto(12, cor: TextoApagado);
         rotulo.Text = "Hoje";
         atual.Children.Add(rotulo);
         _raiz.Children.Add(atual);
 
         // ---- próximos dias ----
-        if (dados == null) return;
+        if (dados == null || !_previsao) return;
         foreach (var dia in dados.Dias)
         {
             var coluna = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(7, 0, 7, 0) };

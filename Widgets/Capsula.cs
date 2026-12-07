@@ -31,6 +31,19 @@ internal class Capsula : Border
     public void AplicarTamanho(int tamanhoIcone) => Height = tamanhoIcone + 14;
 
     private double _escalaDoConteudo = 1;
+    private double _escalaDoUsuario = 1;
+
+    /// <summary>Tamanho do conteúdo escolhido nas configurações (o conteúdo ainda encolhe se não couber).</summary>
+    public double EscalaUsuario
+    {
+        get => _escalaDoUsuario;
+        set
+        {
+            if (Math.Abs(value - _escalaDoUsuario) < 0.001) return;
+            _escalaDoUsuario = value;
+            InvalidateMeasure();
+        }
+    }
     private UIElement? _filhoMedido;
 
     /// <summary>Se o conteúdo for mais alto que a cápsula (ícones pequenos), encolhe tudo junto em vez de cortar.</summary>
@@ -46,7 +59,7 @@ internal class Capsula : Border
         }
         double util = Height - Padding.Top - Padding.Bottom - BorderThickness.Top - BorderThickness.Bottom;
         double natural = filho.DesiredSize.Height / _escalaDoConteudo;
-        double escala = natural > util && util > 0 ? Math.Round(util / natural, 2) : 1;
+        double escala = Math.Round(Math.Min(_escalaDoUsuario, util > 0 && natural > 0 ? util / natural : 1), 2);
         if (Math.Abs(escala - _escalaDoConteudo) < 0.005) return tamanho;
 
         _escalaDoConteudo = escala;
