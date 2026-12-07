@@ -80,5 +80,28 @@ internal static class PreviasDeWidgets
         IconesSubicones.Bateria(80, false, 26),
         Texto("80%", 14, true)));
 
+    public static FrameworkElement Temporizador() => Capsulinha(
+        Coluna(Texto("24:31", 18, true), Texto("Temporizador", 11, apagado: true)));
+
+    private static UIElement Barrinha(string nome, double percentual)
+    {
+        var trilho = new Grid { Width = 54, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+        trilho.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)) });
+        trilho.Children.Add(new Border { CornerRadius = new CornerRadius(2), Width = 54 * percentual / 100, HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromRgb(120, 170, 255)) });
+        var rotulo = Texto(nome, 10.5, true, true);
+        rotulo.Width = 28;
+        var valor = Texto($"{percentual:0}%", 11.5, true);
+        valor.Width = 34;
+        valor.TextAlignment = TextAlignment.Right;
+        valor.Margin = new Thickness(8, 0, 0, 0);
+        var linha = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 1) };
+        linha.Children.Add(rotulo);
+        linha.Children.Add(trilho);
+        linha.Children.Add(valor);
+        return linha;
+    }
+
+    public static FrameworkElement Desempenho() => Capsulinha(Coluna(Barrinha("CPU", 23), Barrinha("RAM", 48)));
+
     public static FrameworkElement Volume() => Capsulinha(Fileira(Glifo("\uE767", 18), Texto("65%", 14, true)));
 }

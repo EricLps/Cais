@@ -67,6 +67,8 @@ internal sealed class CaisConfig
     public bool MostrarMidia { get; set; } = true;
     public bool MostrarSistema { get; set; } = true;
     public bool MostrarClaude { get; set; }
+    public bool MostrarDesempenho { get; set; }
+    public bool MostrarTemporizador { get; set; }
     /// <summary>Tamanho do conteúdo dos widgets (0,8 a 1,2); nunca passa da altura da cápsula.</summary>
     public double EscalaWidgets { get; set; } = 1.0;
     public bool RelogioSegundos { get; set; } = true;

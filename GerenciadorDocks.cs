@@ -28,6 +28,8 @@ internal sealed class GerenciadorDocks
     public MidiaService Midia { get; }
     public SistemaService Sistema { get; }
     public LimitesClaudeService ClaudeLimites { get; }
+    public DesempenhoService Desempenho { get; }
+    public TemporizadorService Temporizador { get; }
     public CatalogoSubicones Subicones { get; }
     private readonly FixadosDoWindowsService _fixadosDoWindows;
 
@@ -41,6 +43,8 @@ internal sealed class GerenciadorDocks
         Microfone = new MicrofoneService(ui);
         Midia = new MidiaService(ui);
         Sistema = new SistemaService();
+        Desempenho = new DesempenhoService();
+        Temporizador = new TemporizadorService();
         ClaudeLimites = new LimitesClaudeService();
         Subicones = new CatalogoSubicones(Volume, Microfone);
         _fixadosDoWindows = new FixadosDoWindowsService(ui, () => Config, ConfigService.Salvar, () =>
@@ -78,6 +82,8 @@ internal sealed class GerenciadorDocks
         Midia.Dispose();
         Sistema.Dispose();
         ClaudeLimites.Dispose();
+        Desempenho.Dispose();
+        Temporizador.Dispose();
         _fixadosDoWindows.Dispose();
     }
 
