@@ -101,6 +101,9 @@ internal static class PreviasDeWidgets
         return linha;
     }
 
+    public static FrameworkElement VelocidadeRede() => Capsulinha(
+        Coluna(Texto("↓ 12,4 MB/s", 12, true), Texto("↑ 850 KB/s", 12, true)));
+
     public static FrameworkElement Desempenho() => Capsulinha(Coluna(Barrinha("CPU", 23), Barrinha("RAM", 48)));
 
     public static FrameworkElement Volume() => Capsulinha(Fileira(Glifo("\uE767", 18), Texto("65%", 14, true)));

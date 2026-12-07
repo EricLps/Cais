@@ -278,6 +278,7 @@ internal static class Paginas
         Cartao("Uso do Claude", "Limites do plano (sessão de 5 horas, semana, por modelo e gasto) e quando reiniciam, direto da sua conta.", c.Config.MostrarClaude, v => c.Config.MostrarClaude = v, PreviasDeWidgets.Claude());
         Cartao("Temporizador", "Contagem regressiva na barra (5, 10, 25 ou 45 minutos) com aviso sonoro ao terminar.", c.Config.MostrarTemporizador, v => c.Config.MostrarTemporizador = v, PreviasDeWidgets.Temporizador());
         Cartao("Desempenho", "Uso do processador e da memória do computador, em tempo real.", c.Config.MostrarDesempenho, v => c.Config.MostrarDesempenho = v, PreviasDeWidgets.Desempenho());
+        Cartao("Velocidade da rede", "Download e upload da internet agora.", c.Config.MostrarVelocidadeRede, v => c.Config.MostrarVelocidadeRede = v, PreviasDeWidgets.VelocidadeRede());
         Cartao("Rede e bateria", "Tipo de conexão (Wi-Fi ou cabo) e nível da bateria, quando o computador tem uma.", c.Config.MostrarSistema, v => c.Config.MostrarSistema = v, PreviasDeWidgets.Sistema());
         Cartao("Volume", "Volume geral, mixer por app e troca da saída de áudio.", c.Config.MostrarVolume, v => c.Config.MostrarVolume = v, PreviasDeWidgets.Volume());
 

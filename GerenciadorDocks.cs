@@ -29,6 +29,7 @@ internal sealed class GerenciadorDocks
     public SistemaService Sistema { get; }
     public LimitesClaudeService ClaudeLimites { get; }
     public DesempenhoService Desempenho { get; }
+    public VelocidadeRedeService VelocidadeRede { get; }
     public TemporizadorService Temporizador { get; }
     public CatalogoSubicones Subicones { get; }
     private readonly FixadosDoWindowsService _fixadosDoWindows;
@@ -44,6 +45,7 @@ internal sealed class GerenciadorDocks
         Midia = new MidiaService(ui);
         Sistema = new SistemaService();
         Desempenho = new DesempenhoService();
+        VelocidadeRede = new VelocidadeRedeService();
         Temporizador = new TemporizadorService();
         ClaudeLimites = new LimitesClaudeService();
         Subicones = new CatalogoSubicones(Volume, Microfone);
@@ -83,6 +85,7 @@ internal sealed class GerenciadorDocks
         Sistema.Dispose();
         ClaudeLimites.Dispose();
         Desempenho.Dispose();
+        VelocidadeRede.Dispose();
         Temporizador.Dispose();
         _fixadosDoWindows.Dispose();
     }

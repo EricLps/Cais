@@ -42,6 +42,7 @@ public partial class DockWindow : Window
     private WidgetVolume? _widgetVolume;
     private WidgetMidia? _widgetMidia;
     private WidgetDesempenho? _widgetDesempenho;
+    private WidgetVelocidadeRede? _widgetVelocidadeRede;
     private WidgetTemporizador? _widgetTemporizador;
     private WidgetSistema? _widgetSistema;
     private WidgetClaude? _widgetClaude;
@@ -142,6 +143,7 @@ public partial class DockWindow : Window
         _widgetClaude = new WidgetClaude(_gerenciador.ClaudeLimites);
         _widgetDesempenho = new WidgetDesempenho(_gerenciador.Desempenho);
         _widgetTemporizador = new WidgetTemporizador(_gerenciador.Temporizador);
+        _widgetVelocidadeRede = new WidgetVelocidadeRede(_gerenciador.VelocidadeRede);
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
@@ -154,6 +156,7 @@ public partial class DockWindow : Window
         PainelWidgets.Children.Add(_widgetClaude);
         PainelWidgets.Children.Add(_widgetTemporizador);
         PainelWidgets.Children.Add(_widgetDesempenho);
+        PainelWidgets.Children.Add(_widgetVelocidadeRede);
         PainelWidgets.Children.Add(_widgetSistema);
         PainelWidgets.Children.Add(_widgetVolume);
 
@@ -172,6 +175,7 @@ public partial class DockWindow : Window
         _widgetSistema?.AplicarTamanho(tamanho);
         _widgetClaude?.AplicarTamanho(tamanho);
         _widgetDesempenho?.AplicarTamanho(tamanho);
+        _widgetVelocidadeRede?.AplicarTamanho(tamanho);
         _widgetTemporizador?.AplicarTamanho(tamanho);
         _widgetVolume?.AplicarTamanho(tamanho);
         _widgetSubicones?.AplicarTamanho(tamanho);
@@ -224,6 +228,7 @@ public partial class DockWindow : Window
         _widgetSistema?.Mostrar(Config.MostrarSistema);
         _widgetClaude?.Mostrar(Config.MostrarClaude);
         _widgetDesempenho?.Mostrar(Config.MostrarDesempenho);
+        _widgetVelocidadeRede?.Mostrar(Config.MostrarVelocidadeRede);
         _widgetTemporizador?.Mostrar(Config.MostrarTemporizador);
         _widgetSubicones?.Atualizar(Config.ModoSubicones, Config.MostrarSubicones);
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
