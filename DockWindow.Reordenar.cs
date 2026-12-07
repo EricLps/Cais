@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -16,7 +17,7 @@ public partial class DockWindow
         PainelWidgets.PreviewMouseLeftButtonDown += AoPressionarWidget;
         PainelWidgets.PreviewMouseMove += AoMoverWidget;
         PainelWidgets.PreviewMouseLeftButtonUp += AoSoltarWidget;
-        PainelWidgets.LostMouseCapture += (_, _) => _arrastado = null;
+        PainelWidgets.LostMouseCapture += (_, _) => SoltarAgarrado();
         ModoEdicaoWidgets.Mudou += AplicarModoEdicao;
         Closed += (_, _) => ModoEdicaoWidgets.Mudou -= AplicarModoEdicao;
     }
@@ -36,30 +37,67 @@ public partial class DockWindow
         for (int i = 0; i < ordenadas.Count; i++) PainelWidgets.Children.Insert(i, ordenadas[i]);
     }
 
+    private static RotateTransform Giro(Capsula c) => (RotateTransform)((TransformGroup)c.RenderTransform).Children[1];
+    private static ScaleTransform Escala(Capsula c) => (ScaleTransform)((TransformGroup)c.RenderTransform).Children[0];
+
+    /// <summary>Balanço de "modo de edição": um tremidinho leve, cada cápsula num ritmo ligeiramente diferente.</summary>
+    private static void Balancar(Capsula c)
+    {
+        Giro(c).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-1.1, 1.1, TimeSpan.FromMilliseconds(130))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            BeginTime = TimeSpan.FromMilliseconds(Random.Shared.Next(0, 120))
+        });
+    }
+
     private void AplicarModoEdicao()
     {
         foreach (var capsula in Reordenaveis())
         {
             if (ModoEdicaoWidgets.Ativo)
             {
-                var giro = new RotateTransform();
                 capsula.RenderTransformOrigin = new Point(0.5, 0.5);
-                capsula.RenderTransform = giro;
-                giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-1.1, 1.1, TimeSpan.FromMilliseconds(130))
-                {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    BeginTime = TimeSpan.FromMilliseconds(Random.Shared.Next(0, 120))
-                });
+                capsula.RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), new RotateTransform() } };
+                Balancar(capsula);
             }
             else
             {
                 capsula.RenderTransform = Transform.Identity;
+                capsula.Effect = null;
+                capsula.BeginAnimation(OpacityProperty, null);
+                capsula.Opacity = 1;
+                Panel.SetZIndex(capsula, 0);
             }
         }
         if (!ModoEdicaoWidgets.Ativo) PainelWidgets.ReleaseMouseCapture();
     }
 
+    /// <summary>Animação de "agarrar": a cápsula cresce, ganha sombra, para de tremer e as outras ficam mais apagadas.</summary>
+    private void AnimarAgarrar(Capsula c)
+    {
+        Panel.SetZIndex(c, 10);
+        Giro(c).BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+        var cresce = new DoubleAnimation(1.07, TimeSpan.FromMilliseconds(140)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+        Escala(c).BeginAnimation(ScaleTransform.ScaleXProperty, cresce);
+        Escala(c).BeginAnimation(ScaleTransform.ScaleYProperty, cresce);
+        c.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Opacity = 0.55, Color = Colors.Black };
+        foreach (var outra in Reordenaveis().Where(o => !ReferenceEquals(o, c)))
+            outra.BeginAnimation(OpacityProperty, new DoubleAnimation(0.7, TimeSpan.FromMilliseconds(140)));
+    }
+
+    /// <summary>Animação de "soltar": volta ao tamanho com um quiquezinho e a barra toda retoma o balanço.</summary>
+    private void AnimarSoltar(Capsula c)
+    {
+        var volta = new DoubleAnimation(1, TimeSpan.FromMilliseconds(320)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.9 } };
+        Escala(c).BeginAnimation(ScaleTransform.ScaleXProperty, volta);
+        Escala(c).BeginAnimation(ScaleTransform.ScaleYProperty, volta);
+        c.Effect = null;
+        Panel.SetZIndex(c, 0);
+        Balancar(c);
+        foreach (var outra in Reordenaveis().Where(o => !ReferenceEquals(o, c)))
+            outra.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
+    }
     private Capsula? CapsulaSobMouse(object? origem)
     {
         var d = origem as DependencyObject;
@@ -75,7 +113,11 @@ public partial class DockWindow
         if (!ModoEdicaoWidgets.Ativo) return;
         e.Handled = true; // em modo de edição o widget não abre o painel dele
         _arrastado = CapsulaSobMouse(e.OriginalSource);
-        if (_arrastado != null) PainelWidgets.CaptureMouse();
+        if (_arrastado != null)
+        {
+            PainelWidgets.CaptureMouse();
+            AnimarAgarrar(_arrastado);
+        }
     }
 
     private void AoMoverWidget(object sender, MouseEventArgs e)
@@ -101,6 +143,14 @@ public partial class DockWindow
             PainelWidgets.UpdateLayout();
             break;
         }
+    }
+
+    private void SoltarAgarrado()
+    {
+        if (_arrastado == null) return;
+        var c = _arrastado;
+        _arrastado = null;
+        if (ModoEdicaoWidgets.Ativo) AnimarSoltar(c);
     }
 
     private void AoSoltarWidget(object sender, MouseButtonEventArgs e)
