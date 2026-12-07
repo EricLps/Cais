@@ -42,6 +42,7 @@ public partial class DockWindow : Window
     private WidgetVolume? _widgetVolume;
     private WidgetMidia? _widgetMidia;
     private WidgetSistema? _widgetSistema;
+    private WidgetClaude? _widgetClaude;
     private WidgetSubicones? _widgetSubicones;
     private readonly AmpliacaoController _ampliacao;
 
@@ -136,6 +137,7 @@ public partial class DockWindow : Window
         _widgetRelogio = new WidgetRelogio();
         _widgetMidia = new WidgetMidia(_gerenciador.Midia);
         _widgetSistema = new WidgetSistema(_gerenciador.Sistema);
+        _widgetClaude = new WidgetClaude(_gerenciador.ClaudeUso);
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
@@ -145,6 +147,7 @@ public partial class DockWindow : Window
         PainelWidgets.Children.Add(_widgetClima);
         PainelWidgets.Children.Add(_widgetRelogio);
         PainelWidgets.Children.Add(_widgetMidia);
+        PainelWidgets.Children.Add(_widgetClaude);
         PainelWidgets.Children.Add(_widgetSistema);
         PainelWidgets.Children.Add(_widgetVolume);
 
@@ -161,6 +164,7 @@ public partial class DockWindow : Window
         _widgetRelogio?.AplicarTamanho(tamanho);
         _widgetMidia?.AplicarTamanho(tamanho);
         _widgetSistema?.AplicarTamanho(tamanho);
+        _widgetClaude?.AplicarTamanho(tamanho);
         _widgetVolume?.AplicarTamanho(tamanho);
         _widgetSubicones?.AplicarTamanho(tamanho);
     }
@@ -201,6 +205,7 @@ public partial class DockWindow : Window
         if (_widgetVolume != null) _widgetVolume.Visibility = Config.MostrarVolume ? Visibility.Visible : Visibility.Collapsed;
         _widgetMidia?.Mostrar(Config.MostrarMidia);
         _widgetSistema?.Mostrar(Config.MostrarSistema);
+        _widgetClaude?.Mostrar(Config.MostrarClaude);
         _widgetSubicones?.Atualizar(Config.ModoSubicones);
         // O zoom reaplica a expansão no próximo quadro; aqui só volta ao repouso.
         Barra.Padding = new Thickness(10, 8, 10, 8);

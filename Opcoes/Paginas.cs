@@ -262,6 +262,11 @@ internal static class Paginas
             c.Config.MostrarMidia = v;
             c.Contexto.Aplicar();
         }, "Faixa que está tocando (Spotify, navegador...) com capa e controles. Só aparece enquanto há mídia.");
+        c.Chave("Uso do Claude", c.Config.MostrarClaude, v =>
+        {
+            c.Config.MostrarClaude = v;
+            c.Contexto.Aplicar();
+        }, "Tokens que o Claude Code gastou neste computador (últimas 5 horas, hoje e 7 dias). Não é a cota do plano.");
         c.Chave("Rede e bateria", c.Config.MostrarSistema, v =>
         {
             c.Config.MostrarSistema = v;

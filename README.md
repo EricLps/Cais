@@ -11,7 +11,7 @@ Uma barra única, escura e semitransparente, centralizada na parte de baixo da t
 
 - apps fixados e apps abertos, com ícones grandes e nítidos;
 - destaque no app em primeiro plano e um pontinho embaixo de cada app aberto;
-- widgets de **clima**, **relógio**, **música** e **volume**, com mixer próprio no mesmo estilo da barra.
+- widgets de **clima**, **relógio** (com calendário), **música**, **rede e bateria**, **volume** e, se quiser, o **uso do Claude**, com mixer próprio no mesmo estilo da barra.
 
 ## Instalação
 
@@ -55,6 +55,9 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
   - **Botão direito:** lista as saídas de áudio (a atual vem marcada; clicar em outra a torna o padrão), **Mais configurações**
     (som, reprodução, gravação, sons), **Mixer de volume**, **Configurações** e **Sair**.
 - **Música:** mostra a faixa que está tocando (Spotify, navegador, qualquer player que use os controles de mídia do Windows), com capa e artista. Clicar abre um painel com a capa grande e os botões de anterior, play/pausa e próxima. Só aparece enquanto há mídia.
+- **Calendário:** clicar no relógio abre o mês, com navegação para o anterior e o próximo.
+- **Rede e bateria:** mostra se está no Wi-Fi ou no cabo e, em notebooks, o nível da bateria (vermelha quando baixa e fora da tomada). Clicar abre as configurações de rede ou de bateria.
+- **Uso do Claude** (desligado por padrão): soma os tokens que o Claude Code gastou neste computador (últimas 5 horas, hoje e 7 dias), lidos dos registros locais. Não mostra a cota do plano, que só existe nos servidores da Anthropic.
 - **Subícones:** atalhos rápidos na barra: silenciar o microfone, silenciar o som, Wi-Fi e rede, Bluetooth, Foco e a **bandeja do Windows** (lista os ícones, inclusive os ocultos, e o clique abre o app). Aparecem em uma fileira de mini ícones ou em um botão que abre um painel.
 - **Desempenho:** a animação só roda enquanto algo se mexe.
 
@@ -65,7 +68,7 @@ Botão direito na barra → **Configurações…** (ou botão direito no volume 
 - **Aparência:** tamanho dos ícones (limitado sozinho pela resolução do monitor e reduzido se faltar espaço), opacidade do fundo, cantos arredondados e animações de entrada e saída.
 - **Zoom:** força, alcance, balanço e como a barra se expande durante o zoom (fixa, cobrindo o ícone, só para cima, só para os lados ou personalizada).
 - **Exibição:** menu para marcar em quais monitores a barra aparece (uma barra completa em cada) e regras combináveis para ocultá-la: sempre escondida, janela cobrindo, janela maximizada, qualquer app aberto ou tela cheia, com opção de trazer de volta encostando o mouse na borda.
-- **Widgets:** mostrar ou ocultar clima, relógio, música e volume, e trocar a cidade do clima.
+- **Widgets:** mostrar ou ocultar clima, relógio, música, rede e bateria, uso do Claude e volume, e trocar a cidade do clima.
 - **Subícones:** escolher quais atalhos aparecem e se ficam em fileira ou em painel.
 - **Geral:** iniciar com o Windows, substituir a barra de tarefas do Windows (a Cais reserva o espaço dela) e abrir a pasta de configurações.
 - **Ilha** (em breve), **Sobre.**

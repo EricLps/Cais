@@ -60,6 +60,7 @@ internal sealed class CaisConfig
     public bool MostrarVolume { get; set; } = true;
     public bool MostrarMidia { get; set; } = true;
     public bool MostrarSistema { get; set; } = true;
+    public bool MostrarClaude { get; set; }
 
     // ---- aparência ----
     /// <summary>Escala do ícone sob o mouse quando a ampliação está ligada (1,2 a 2,2).</summary>
