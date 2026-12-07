@@ -27,7 +27,7 @@ internal static class PainelCalendario
 
         var titulo = new TextBlock
         {
-            Text = Cultura.TextInfo.ToTitleCase(mes.ToString("MMMM 'de' yyyy", Cultura)),
+            Text = char.ToUpper(mes.ToString("MMMM", Cultura)[0]) + mes.ToString("MMMM", Cultura)[1..] + " de " + mes.Year,
             FontSize = 15,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
