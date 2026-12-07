@@ -102,6 +102,9 @@ internal sealed class WidgetClaude : Capsula
             coluna.Children.Add(aviso);
         }
 
+        if (_limites.Aviso != null)
+            coluna.Children.Add(BotaoDeLogin());
+
         var nota = Texto(11, cor: TextoApagado);
         nota.Text = _limites.AtualizadoEm is { } quando
             ? $"Atualizado às {quando.ToLocalTime():HH:mm}, direto da sua conta."
@@ -111,6 +114,29 @@ internal sealed class WidgetClaude : Capsula
         nota.Margin = new Thickness(0, 4, 0, 0);
         coluna.Children.Add(nota);
         return coluna;
+    }
+
+    private UIElement BotaoDeLogin()
+    {
+        var texto = Texto(12.5, FontWeights.SemiBold);
+        texto.Text = "Entrar com o Claude";
+        var botao = new Border
+        {
+            Child = texto,
+            Padding = new Thickness(14, 7, 14, 7),
+            Margin = new Thickness(0, 10, 0, 0),
+            CornerRadius = new CornerRadius(10),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)),
+            Cursor = Cursors.Hand
+        };
+        botao.MouseLeftButtonUp += (_, e) =>
+        {
+            _limites.Entrar();
+            _painel.Fechar();
+            e.Handled = true;
+        };
+        return botao;
     }
 
     private static TextBlock Titulo(string texto)

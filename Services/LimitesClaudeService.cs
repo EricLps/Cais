@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -80,6 +81,31 @@ internal sealed class LimitesClaudeService : IDisposable
     }
 
     // ---------- conta (endpoint de uso) ----------
+
+    /// <summary>
+    /// Abre o login da conta Claude (o do próprio Claude Code: `claude auth login`, que abre o navegador).
+    /// Quando termina, a Cais consulta a conta de novo. A Cais não vê a senha nem o token durante o login.
+    /// </summary>
+    public void Entrar()
+    {
+        try
+        {
+            var processo = Process.Start(new ProcessStartInfo("cmd.exe", "/c claude auth login --claudeai") { UseShellExecute = true });
+            if (processo == null) return;
+            processo.EnableRaisingEvents = true;
+            processo.Exited += (_, _) =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => _ = ConsultarContaAsync());
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao abrir o login do Claude", ex);
+            Aviso = "Não consegui abrir o login. Instale o Claude Code e tente de novo.";
+            Mudou?.Invoke();
+        }
+    }
+
+    /// <summary>Consulta a conta agora, sem esperar o próximo ciclo.</summary>
+    public void Reconsultar() => _ = ConsultarContaAsync();
 
     private async Task ConsultarContaAsync()
     {
