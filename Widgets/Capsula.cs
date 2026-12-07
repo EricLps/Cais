@@ -30,6 +30,30 @@ internal class Capsula : Border
     /// <summary>Mantém a cápsula na mesma altura da área dos ícones.</summary>
     public void AplicarTamanho(int tamanhoIcone) => Height = tamanhoIcone + 14;
 
+    private double _escalaDoConteudo = 1;
+    private UIElement? _filhoMedido;
+
+    /// <summary>Se o conteúdo for mais alto que a cápsula (ícones pequenos), encolhe tudo junto em vez de cortar.</summary>
+    protected override Size MeasureOverride(Size restricao)
+    {
+        var tamanho = base.MeasureOverride(restricao);
+        if (Child is not FrameworkElement filho || double.IsNaN(Height)) return tamanho;
+
+        if (!ReferenceEquals(filho, _filhoMedido))
+        {
+            _filhoMedido = filho;
+            _escalaDoConteudo = 1;
+        }
+        double util = Height - Padding.Top - Padding.Bottom - BorderThickness.Top - BorderThickness.Bottom;
+        double natural = filho.DesiredSize.Height / _escalaDoConteudo;
+        double escala = natural > util && util > 0 ? Math.Round(util / natural, 2) : 1;
+        if (Math.Abs(escala - _escalaDoConteudo) < 0.005) return tamanho;
+
+        _escalaDoConteudo = escala;
+        filho.LayoutTransform = escala >= 1 ? Transform.Identity : new ScaleTransform(escala, escala);
+        return base.MeasureOverride(restricao);
+    }
+
     protected static TextBlock Texto(double tamanho, FontWeight? peso = null, Brush? cor = null) => new()
     {
         FontSize = tamanho,
