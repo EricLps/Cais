@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 
 namespace Cais.Models;
@@ -42,11 +42,19 @@ internal static class EstilosDaBarra
         switch (estilo)
         {
             case EstiloBarra.Vidro:
+                // Vidro fosco: claro no alto (reflexo da luz), escuro e profundo embaixo, com aro de luz na borda.
                 return new PincéisDaBarra(
-                    Cong(Gradiente(Color.FromArgb(A(215), 78, 86, 108), Color.FromArgb(A(190), 26, 30, 42), 90)),
-                    Cong(Gradiente(Color.FromArgb(150, 255, 255, 255), Color.FromArgb(28, 255, 255, 255), 90)),
-                    Cong(Gradiente(Color.FromArgb(52, 255, 255, 255), Color.FromArgb(22, 255, 255, 255), 90)),
-                    Cong(Gradiente(Color.FromArgb(96, 255, 255, 255), Color.FromArgb(20, 255, 255, 255), 90)));
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(A(215), 140, 152, 182), 0), (Color.FromArgb(A(190), 74, 84, 112), 0.35),
+                        (Color.FromArgb(A(200), 36, 42, 60), 0.75), (Color.FromArgb(A(225), 22, 26, 38), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(215, 255, 255, 255), 0), (Color.FromArgb(70, 255, 255, 255), 0.18),
+                        (Color.FromArgb(28, 255, 255, 255), 0.7), (Color.FromArgb(80, 255, 255, 255), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(64, 255, 255, 255), 0), (Color.FromArgb(30, 255, 255, 255), 0.55),
+                        (Color.FromArgb(18, 255, 255, 255), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(120, 255, 255, 255), 0), (Color.FromArgb(24, 255, 255, 255), 1))));
             case EstiloBarra.Solido:
                 return new PincéisDaBarra(
                     Cong(new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E))),
@@ -54,12 +62,18 @@ internal static class EstilosDaBarra
                     Cong(Branco(20)),
                     Cong(Branco(16)));
             case EstiloBarra.Aurora:
+                // Aurora: faixas de cor que se misturam na diagonal (violeta, magenta, azul e verde-água).
                 return new PincéisDaBarra(
-                    Cong(Gradiente(Color.FromArgb(A(235), 70, 44, 120), Color.FromArgb(A(235), 16, 74, 118), 0)),
-                    Cong(Branco(70)),
-                    Cong(Branco(34)),
-                    Cong(Branco(40)));
-            default:
+                    Cong(Gradiente(18,
+                        (Color.FromArgb(A(235), 88, 52, 168), 0), (Color.FromArgb(A(235), 156, 62, 150), 0.30),
+                        (Color.FromArgb(A(235), 44, 92, 190), 0.65), (Color.FromArgb(A(235), 18, 140, 150), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(150, 255, 255, 255), 0), (Color.FromArgb(40, 255, 255, 255), 0.5),
+                        (Color.FromArgb(70, 255, 255, 255), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(58, 255, 255, 255), 0), (Color.FromArgb(26, 255, 255, 255), 1))),
+                    Cong(Gradiente(90,
+                        (Color.FromArgb(90, 255, 255, 255), 0), (Color.FromArgb(28, 255, 255, 255), 1))));            default:
                 return new PincéisDaBarra(
                     Cong(new SolidColorBrush(Color.FromArgb(A(255), 0x18, 0x1A, 0x1F))),
                     Cong(Branco(64)),
@@ -68,6 +82,8 @@ internal static class EstilosDaBarra
         }
     }
 
-    private static LinearGradientBrush Gradiente(Color inicio, Color fim, double angulo) =>
-        new(inicio, fim, angulo);
+    private static LinearGradientBrush Gradiente(double angulo, params (Color Cor, double Posicao)[] paradas) =>
+        new(new GradientStopCollection(paradas.Select(p => new GradientStop(p.Cor, p.Posicao))), angulo);
 }
+
+
