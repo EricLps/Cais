@@ -30,6 +30,32 @@ internal static class IconesSubicones
         return Encaixar(tela, tamanho);
     }
 
+    /// <summary>Cabo de rede (conector RJ45 simplificado).</summary>
+    public static FrameworkElement Cabo(double tamanho)
+    {
+        var tela = Tela();
+        tela.Children.Add(Traco("M6,4 H18 V13 H15 V17 H9 V13 H6 Z"));
+        tela.Children.Add(Traco("M10,7 V10 M12,7 V10 M14,7 V10"));
+        tela.Children.Add(Traco("M12,17 V21"));
+        return Encaixar(tela, tamanho);
+    }
+
+    /// <summary>Bateria com o nível preenchido; vermelha quando baixa e fora da tomada; raio quando carregando.</summary>
+    public static FrameworkElement Bateria(int porcentagem, bool carregando, double tamanho)
+    {
+        bool baixa = porcentagem <= 20 && !carregando;
+        var cor = baixa ? Alerta : Capsula.TextoPrincipal;
+        var tela = Tela();
+        tela.Children.Add(Traco("M4,7.5 H17.5 A1.5,1.5 0 0 1 19,9 V15 A1.5,1.5 0 0 1 17.5,16.5 H4 A1.5,1.5 0 0 1 2.5,15 V9 A1.5,1.5 0 0 1 4,7.5 Z", cor));
+        tela.Children.Add(Traco("M21,10.5 V13.5", cor));
+        double largura = 12.5 * Math.Clamp(porcentagem, 0, 100) / 100.0;
+        if (largura > 0.5)
+            tela.Children.Add(new Path { Data = Geometry.Parse($"M4.2,9.2 h{largura.ToString(System.Globalization.CultureInfo.InvariantCulture)} v5.6 h-{largura.ToString(System.Globalization.CultureInfo.InvariantCulture)} Z"), Fill = cor });
+        if (carregando)
+            tela.Children.Add(new Path { Data = Geometry.Parse("M11.5,6 L8,12.5 H11 L10,18 L14.5,11 H11.5 Z"), Fill = Congelar(new SolidColorBrush(Color.FromRgb(24, 26, 31))), Stroke = Capsula.TextoPrincipal, StrokeThickness = 0.8 });
+        return Encaixar(tela, tamanho);
+    }
+
     public static FrameworkElement Bluetooth(double tamanho)
     {
         var tela = Tela();
