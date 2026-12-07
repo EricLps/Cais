@@ -72,6 +72,7 @@ public partial class DockWindow : Window
         IniciarVisibilidade();
         IniciarArrastar();
         IniciarMenus();
+        IniciarReordenar();
 
         SourceInitialized += AoInicializarFonte;
         Loaded += AoCarregar;
@@ -149,6 +150,16 @@ public partial class DockWindow : Window
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();
         _widgetVolume.SairSolicitado += _gerenciador.Sair;
 
+        _widgetClima.Chave = "clima";
+        _widgetRelogio.Chave = "relogio";
+        _widgetMidia.Chave = "midia";
+        _widgetClaude.Chave = "claude";
+        _widgetTemporizador.Chave = "temporizador";
+        _widgetDesempenho.Chave = "desempenho";
+        _widgetVelocidadeRede.Chave = "rede";
+        _widgetSistema.Chave = "sistema";
+        _widgetVolume.Chave = "volume";
+
         PainelWidgets.Margin = new Thickness(6, 0, 0, 0);
         PainelWidgets.Children.Add(_widgetClima);
         PainelWidgets.Children.Add(_widgetRelogio);
@@ -199,6 +210,7 @@ public partial class DockWindow : Window
     /// <summary>Aplica as opções de aparência da configuração (também chamada ao vivo pela janela de opções).</summary>
     public void AplicarAparencia()
     {
+        AplicarOrdem();
         _ampliacao.EscalaMaxima = Config.EscalaAmpliacao;
         _ampliacao.AlcanceEmSlots = Config.AlcanceAmpliacao;
         _ampliacao.Amortecimento = Config.AmortecimentoAmpliacao;
@@ -633,3 +645,4 @@ public partial class DockWindow : Window
         }
     }
 }
+

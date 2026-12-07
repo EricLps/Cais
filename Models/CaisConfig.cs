@@ -1,4 +1,4 @@
-namespace Cais.Models;
+﻿namespace Cais.Models;
 
 /// <summary>Um item fixado na dock (arquivo .exe, atalho .lnk ou pasta).</summary>
 internal sealed class ItemFixado
@@ -60,6 +60,9 @@ internal sealed class CaisConfig
     /// <summary>Liga ou desliga todos os subícones de uma vez.</summary>
     public bool MostrarSubicones { get; set; } = true;
 
+    /// <summary>Ordem dos widgets na barra (chaves). Os que não estiverem aqui ficam no fim, na ordem de fábrica.</summary>
+    public List<string> OrdemWidgets { get; set; } = new();
+
     // ---- widgets ----
     public bool MostrarClima { get; set; } = true;
     public bool MostrarRelogio { get; set; } = true;
@@ -100,3 +103,4 @@ internal sealed class CaisConfig
     /// <summary>Anima a entrada e a saída dos ícones.</summary>
     public bool AnimarEntradaSaida { get; set; } = true;
 }
+

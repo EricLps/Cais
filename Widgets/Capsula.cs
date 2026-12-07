@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -29,6 +29,9 @@ internal class Capsula : Border
 
     /// <summary>Mantém a cápsula na mesma altura da área dos ícones.</summary>
     public void AplicarTamanho(int tamanhoIcone) => Height = tamanhoIcone + 14;
+
+    /// <summary>Identifica o widget na ordem da barra (vazio = não reordenável).</summary>
+    public string Chave { get; set; } = "";
 
     private double _escalaDoConteudo = 1;
     private double _escalaDoUsuario = 1;
@@ -75,3 +78,4 @@ internal class Capsula : Border
         FontFamily = Fonte
     };
 }
+

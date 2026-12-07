@@ -264,7 +264,7 @@ internal static class Paginas
         c.TituloDaPagina("Widgets", "Escolha o que aparece na barra, ao lado dos ícones.");
 
         c.Secao("Na barra", false);
-        c.Texto("Clique em um widget para colocá-lo na barra ou tirá-lo de lá.");
+        c.Texto("Clique em um widget para colocá-lo na barra ou tirá-lo de lá. Com esta página aberta, os widgets da barra balançam: arraste-os para mudar a ordem.");
         void Cartao(string nome, string descricao, bool ligado, Action<bool> mudar, System.Windows.FrameworkElement previa) =>
             c.CartaoDeWidget(nome, descricao, ligado, v =>
             {
@@ -291,6 +291,8 @@ internal static class Paginas
         c.Texto("O conteúdo nunca passa da altura da barra: se não couber, ele encolhe sozinho.");
 
         // Ajustes de cada widget, na mesma ordem dos cartões acima.
+        if (c.Config.MostrarClima)
+        {
         c.Secao("Clima");
         c.Texto($"Cidade atual: {c.Config.Cidade}", 14, apagado: false);
         c.Botao("Alterar cidade…", async () =>
@@ -304,6 +306,9 @@ internal static class Paginas
             c.Contexto.Aplicar();
         }, "Desligado, o widget mostra só o tempo de agora.");
 
+        }
+        if (c.Config.MostrarRelogio)
+        {
         c.Secao("Relógio");
         c.Chave("Mostrar segundos", c.Config.RelogioSegundos, v =>
         {
@@ -321,6 +326,9 @@ internal static class Paginas
             c.Contexto.Aplicar();
         });
 
+        }
+        if (c.Config.MostrarMidia)
+        {
         c.Secao("Música e vídeo");
         c.Texto("De onde a Cais pode mostrar mídia. Se houver mais de uma fonte tocando (música e vídeo, por exemplo), a cápsula mostra um selo \"+1\" e o painel traz os controles de cada uma.");
         c.Chave("Spotify", c.Config.MidiaSpotify, v =>
@@ -339,9 +347,13 @@ internal static class Paginas
             c.Contexto.Aplicar();
         }, "Players de música e vídeo instalados no computador.");
 
+        }
+        if (c.Config.MostrarClaude)
+        {
         c.Secao("Uso do Claude");
         c.Texto("Os limites vêm da sua conta, usando o login do Claude Code. Se ele expirar ou ainda não existir, entre de novo: abre o navegador para você autorizar.");
         c.Botao("Entrar com o Claude", c.Contexto.EntrarNoClaude);
+        }
 
         c.Secao("Em breve", false);
         c.Cartao("Calendário", "Próximos eventos do dia.", "em breve");
@@ -414,3 +426,6 @@ internal static class Paginas
         c.Texto("Dados de clima: Open-Meteo.com (licença CC BY 4.0).");
     }
 }
+
+
+

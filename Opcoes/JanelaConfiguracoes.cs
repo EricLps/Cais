@@ -98,6 +98,7 @@ internal sealed class JanelaConfiguracoes : Window
 
         Closed += (_, _) =>
         {
+            ModoEdicaoWidgets.Ativo = false;
             _contexto.Salvar();
             _aberta = null;
         };
@@ -170,6 +171,7 @@ internal sealed class JanelaConfiguracoes : Window
         {
             _itensDoMenu[i].Background = i == indice ? Selecao : Brushes.Transparent;
         }
+        ModoEdicaoWidgets.Ativo = Todas[indice].Nome == "Widgets";
         MontarPagina();
     }
 
@@ -185,3 +187,4 @@ internal sealed class JanelaConfiguracoes : Window
         _rolagem.ScrollToVerticalOffset(rolado);
     }
 }
+
