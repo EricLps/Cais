@@ -29,6 +29,14 @@ internal sealed class WidgetRelogio : Capsula
         pilha.Children.Add(_data);
         Child = pilha;
 
+        Cursor = System.Windows.Input.Cursors.Hand;
+        var painel = new PainelPopup(this);
+        MouseLeftButtonUp += (_, e) =>
+        {
+            painel.Alternar(PainelCalendario.Criar);
+            e.Handled = true;
+        };
+
         Atualizar();
         _timer.Tick += (_, _) => Atualizar();
         Loaded += (_, _) => _timer.Start();
