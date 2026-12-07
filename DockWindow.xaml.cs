@@ -137,7 +137,7 @@ public partial class DockWindow : Window
         _widgetRelogio = new WidgetRelogio();
         _widgetMidia = new WidgetMidia(_gerenciador.Midia);
         _widgetSistema = new WidgetSistema(_gerenciador.Sistema);
-        _widgetClaude = new WidgetClaude(_gerenciador.ClaudeUso);
+        _widgetClaude = new WidgetClaude(_gerenciador.ClaudeUso, _gerenciador.ClaudeLimites);
         _widgetVolume = new WidgetVolume(_volume);
         _widgetVolume.AbrirMixerSolicitado += () => MixerWindow.Alternar(_volume, AncoraDoVolume());
         _widgetVolume.ConfiguracoesSolicitadas += () => AbrirOpcoes();

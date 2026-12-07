@@ -266,7 +266,7 @@ internal static class Paginas
         {
             c.Config.MostrarClaude = v;
             c.Contexto.Aplicar();
-        }, "Tokens que o Claude Code gastou neste computador (últimas 5 horas, hoje e 7 dias). Não é a cota do plano.");
+        }, "Limites do plano (sessão de 5 horas, semana e gasto) e quando reiniciam, mais os tokens gastos neste computador. Os limites vêm da status line do Claude Code.");
         c.Chave("Rede e bateria", c.Config.MostrarSistema, v =>
         {
             c.Config.MostrarSistema = v;

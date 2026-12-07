@@ -28,6 +28,7 @@ internal sealed class GerenciadorDocks
     public MidiaService Midia { get; }
     public SistemaService Sistema { get; }
     public ClaudeUsoService ClaudeUso { get; }
+    public LimitesClaudeService ClaudeLimites { get; }
     public CatalogoSubicones Subicones { get; }
 
     public CaisConfig Config => ConfigService.Config;
@@ -41,6 +42,7 @@ internal sealed class GerenciadorDocks
         Midia = new MidiaService(ui);
         Sistema = new SistemaService();
         ClaudeUso = new ClaudeUsoService(ui);
+        ClaudeLimites = new LimitesClaudeService();
         Subicones = new CatalogoSubicones(Volume, Microfone);
     }
 
@@ -71,6 +73,7 @@ internal sealed class GerenciadorDocks
         Midia.Dispose();
         Sistema.Dispose();
         ClaudeUso.Dispose();
+        ClaudeLimites.Dispose();
     }
 
     private void AoMudarMonitores(object? sender, EventArgs e) => _ui.BeginInvoke(SincronizarMonitores);
