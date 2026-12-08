@@ -16,7 +16,11 @@ public partial class DockWindow
     private const int AtrasoParaOcultarMs = 600;
 
     private readonly TranslateTransform _ocultacao = new();
-    private readonly DispatcherTimer _timerMouse = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly DispatcherTimer _timerMouse = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    // As regras de ocultar varrem as janelas do sistema: ficam em cache para não travar a animação de subir.
+    private bool _regraDeOcultar;
+    private DateTime _regraAvaliadaEm = DateTime.MinValue;
+    private const int ValidadeDaRegraMs = 400;
     private bool _oculta;
     private DateTime _ultimaPresenca = DateTime.MinValue;
 
@@ -47,17 +51,31 @@ public partial class DockWindow
             return;
 
         var agora = DateTime.UtcNow;
-        // Menus abertos e o mixer contam como "usando a barra": ela não some por baixo deles.
-        if (InputManager.Current.IsInMenuMode || MixerWindow.Aberto || (Config.RevelarComMouse && MouseNaBarra()))
+        var meuMonitor = NativeMethods.MonitorFromWindow(_hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        bool mouseNesteMonitor = MouseNesteMonitor(meuMonitor);
+
+        // Menus abertos e o mixer contam como "usando a barra", mas só a barra do monitor onde isso acontece:
+        // as outras barras não podem subir por causa de um clique que não foi nelas.
+        if ((mouseNesteMonitor && InputManager.Current.IsInMenuMode)
+            || MixerWindow.AbertoNoMonitor(meuMonitor)
+            || (Config.RevelarComMouse && mouseNesteMonitor && MouseNaBarra()))
             _ultimaPresenca = agora;
 
         bool presente = (agora - _ultimaPresenca).TotalMilliseconds < AtrasoParaOcultarMs;
-        bool regra = Config.OcultarSempre
-                     || (Config.OcultarAoCobrir && JanelaCobreABarra())
-                     || (Config.OcultarComMaximizada && HaJanelaMaximizada())
-                     || (Config.OcultarComQualquerApp && HaJanelaAberta());
-        DefinirOculta(regra && !presente);
+        if ((agora - _regraAvaliadaEm).TotalMilliseconds >= ValidadeDaRegraMs)
+        {
+            _regraAvaliadaEm = agora;
+            _regraDeOcultar = Config.OcultarSempre
+                              || (Config.OcultarAoCobrir && JanelaCobreABarra())
+                              || (Config.OcultarComMaximizada && HaJanelaMaximizada())
+                              || (Config.OcultarComQualquerApp && HaJanelaAberta());
+        }
+        DefinirOculta(_regraDeOcultar && !presente);
     }
+
+    private static bool MouseNesteMonitor(IntPtr monitor) =>
+        NativeMethods.GetCursorPos(out var mouse)
+        && NativeMethods.MonitorFromPoint(mouse, NativeMethods.MONITOR_DEFAULTTONEAREST) == monitor;
 
     /// <summary>Retângulo da barra em pixels de tela, sem depender da animação de ocultar.</summary>
     private RECT RetanguloDaBarraPx()

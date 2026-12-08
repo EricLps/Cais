@@ -20,6 +20,14 @@ internal sealed class MixerWindow : Window
     /// <summary>O mixer está aberto (a barra não deve se esconder por baixo dele).</summary>
     public static bool Aberto => _aberta != null;
 
+    /// <summary>O mixer está aberto neste monitor (cada barra só reage ao mixer que abriu).</summary>
+    public static bool AbertoNoMonitor(IntPtr monitor)
+    {
+        if (_aberta == null) return false;
+        var alca = new System.Windows.Interop.WindowInteropHelper(_aberta).Handle;
+        return alca != IntPtr.Zero && NativeMethods.MonitorFromWindow(alca, NativeMethods.MONITOR_DEFAULTTONEAREST) == monitor;
+    }
+
     private static DateTime _fechadaEm = DateTime.MinValue;
 
     private readonly VolumeService _volume;
